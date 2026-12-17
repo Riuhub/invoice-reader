@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Invoice Reader</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 800px;
+            margin: 20px auto;
+        }
+
+        label {
+            display: block;
+            margin-top: 8px;
+            font-size: 14px;
+        }
+
+        input[type=text] {
+            width: 100%;
+            padding: 4px;
+            box-sizing: border-box;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 8px;
+        }
+
+        td,
+        th {
+            border: 1px solid #ccc;
+            padding: 4px;
+        }
+
+        .problems {
+            background: #fff0f0;
+            border: 1px solid #d33;
+            padding: 8px;
+            margin-top: 12px;
+        }
+
+        .ok {
+            background: #f0fff0;
+            border: 1px solid #3a3;
+            padding: 8px;
+            margin-top: 12px;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Invoice Reader</h1>
+    <p>Use only fake invoices.</p>
+
+    <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg">
+    <button onclick="upload()">Read invoice</button>
+    <p id="status"></p>
+
+    <div id="result"></div>
+
+    <script>
+        const fields = [
+            ["document_type", "Document type"],
+            ["series_number", "Series / number"],
+            ["issue_date", "Date"],
+            ["issuer_name", "Issuer name"],
+            ["issuer_afm", "Issuer ΑΦΜ"],
+            ["customer_name", "Customer name"],
+            ["customer_afm", "Customer ΑΦΜ"],
+            ["net_total", "Net total"],
+            ["vat_total", "VAT total"],
+            ["grand_total", "Grand total"]
+        ];
+
+        async function upload() {
+            const status = document.getElementById("status");
+            const file = document.getElementById("file").files[0];
+            if (!file) {
+                status.textContent = "Choose a file first.";
+                return;
+            }
+
+            status.textContent = "Reading invoice... this can take up to a minute.";
+            document.getElementById("result").innerHTML = "";
+
+            const formData = new FormData();
+            formData.append("file", file);
+
+            const response = await fetch("/read", {method: "POST", body: formData});
+            const data = await response.json();
+
+            if (!response.ok) {
+                status.textContent = data.detail;
+                return;
+            }
+
+            status.textContent = "";
+            showResult(data.invoice, data.problems);
+        }
+
+        function makeInput(value) {
+            const input = document.createElement("input");
+            input.type = "text";
+            input.value = value ?? "";
+            return input;
+        }
+
+        function showResult(invoice, problems) {
+            const result = document.getElementById("result");
+
+            // Problems box
+            const box = document.createElement("div");
+            if (problems.length === 0) {
+                box.className = "ok";
+                box.textContent = "No problems found.";
+            } else {
+                box.className = "problems";
+                const title = document.createElement("b");
+                title.textContent = "Please check:";
+                box.appendChild(title);
+                const list = document.createElement("ul");
+                for (const problem of problems) {
+                    const li = document.createElement("li");
+                    li.textContent = problem;
+                    list.appendChild(li);
+                }
+                box.appendChild(list);
+            }
+            result.appendChild(box);
+
+            // Form fields
+            for (const [key, label] of fields) {
+                const lab = document.createElement("label");
+                lab.textContent = label;
+                lab.appendChild(makeInput(invoice[key]));
+                result.appendChild(lab);
+            }
+
+            // Line items
+            const table = document.createElement("table");
+            table.innerHTML = "<tr><th>Description</th><th>Qty</th><th>Unit price</th><th>VAT %</th><th>Net</th></tr>";
+            for (const item of invoice.items) {
+                const row = document.createElement("tr");
+                for (const key of ["description", "quantity", "unit_price", "vat_rate", "net_amount"]) {
+                    const cell = document.createElement("td");
+                    cell.appendChild(makeInput(item[key]));
+                    row.appendChild(cell);
+                }
+                table.appendChild(row);
+            }
+            result.appendChild(table);
+        }
+    </script>
+</body>
+
+</html>
