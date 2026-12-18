@@ -17,6 +17,10 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 def home():
     return FileResponse("static/index.html")
 
+@app.get("/list")
+def list_page():
+    return FileResponse("static/list.html")
+
 @app.post("/read")
 def read(file: UploadFile):
     extension = os.path.splitext(file.filename)[1].lower()

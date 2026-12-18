@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Saved invoices</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1300px;
+            margin: 20px auto;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 12px;
+        }
+
+        td,
+        th {
+            border: 1px solid #ccc;
+            padding: 6px;
+            text-align: left;
+        }
+
+        th {
+            background: #f3f3f3;
+        }
+
+        .bad {
+            color: #c00;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Saved invoices</h1>
+    <a href="/">Read a new invoice</a>
+    <p id="empty"></p>
+
+    <table id="table">
+        <tr>
+            <th>ID</th>
+            <th>Status</th>
+            <th>Number</th>
+            <th>Date</th>
+            <th>Issuer</th>
+            <th>Customer</th>
+            <th>Net</th>
+            <th>VAT</th>
+            <th>Total</th>
+            <th>Problems</th>
+            <th>Invoice</th>
+        </tr>
+    </table>
+
+    <script>
+        async function load() {
+            const response = await fetch("/invoices");
+            const invoices = await response.json();
+
+            if (invoices.length === 0) {
+                document.getElementById("empty").textContent = "No invoices saved yet.";
+            }
+
+            const table = document.getElementById("table");
+            for (const inv of invoices) {
+                const row = document.createElement("tr");
+
+                const values = [inv.id, inv.status, inv.series_number, inv.issue_date,
+                inv.issuer_name, inv.customer_name, inv.net_total, inv.vat_total, inv.grand_total];
+                for (const value of values) {
+                    const cell = document.createElement("td");
+                    cell.textContent = value ?? "";
+                    row.appendChild(cell);
+                }
+
+                const problems = document.createElement("td");
+                problems.textContent = inv.problems || "none";
+                if (inv.problems) {
+                    problems.className = "bad";
+                }
+                row.appendChild(problems);
+
+                const link = document.createElement("td");
+                const a = document.createElement("a");
+                a.href = inv.image;
+                a.target = "_blank";
+                a.textContent = "View";
+                link.appendChild(a);
+                row.appendChild(link);
+
+                table.appendChild(row);
+            }
+        }
+
+        load();
+    </script>
+</body>
+
+</html>
