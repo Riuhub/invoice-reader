@@ -1,5 +1,6 @@
 from reader import Invoice, Item
 from checks import afm_is_valid, same, check_invoice
+from database import clean_series
 
 
 def make_invoice():
@@ -99,3 +100,6 @@ def test_mixed_vat_rates_are_fine():
     invoice.vat_total = 71.3
     invoice.grand_total = 391.3
     assert check_invoice(invoice) == []
+
+def test_greek_and_latin_letters_match():
+    assert clean_series("Α-125") == clean_series("A-125")

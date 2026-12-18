@@ -1,12 +1,14 @@
 import os
 import uuid
 from fastapi import FastAPI, UploadFile, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.responses import FileResponse, Response
 from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices, find_duplicate
+from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items
+import io
+from openpyxl import Workbook
 
 app = FastAPI()
 create_tables()
@@ -78,3 +80,32 @@ def approve(invoice: SavedInvoice):
 @app.get("/invoices")
 def invoices():
     return list_invoices()
+
+
+@app.get("/export")
+def export():
+    workbook = Workbook()
+
+    sheet = workbook.active
+    sheet.title = "Invoices"
+    sheet.append(["ID", "Status", "Number", "Date", "Issuer", "Issuer ΑΦΜ",
+                  "Customer", "Customer ΑΦΜ", "Net", "VAT", "Total", "Problems"])
+    for inv in list_invoices():
+        sheet.append([inv["id"], inv["status"], inv["series_number"], inv["issue_date"],
+                      inv["issuer_name"], inv["issuer_afm"], inv["customer_name"],
+                      inv["customer_afm"], inv["net_total"], inv["vat_total"],
+                      inv["grand_total"], inv["problems"]])
+
+    items_sheet = workbook.create_sheet("Items")
+    items_sheet.append(["Invoice number", "Description", "Quantity", "Unit price", "VAT %", "Net"])
+    for item in list_items():
+        items_sheet.append([item["series_number"], item["description"], item["quantity"],
+                            item["unit_price"], item["vat_rate"], item["net_amount"]])
+
+    file = io.BytesIO()
+    workbook.save(file)
+    return Response(
+        content=file.getvalue(),
+        media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        headers={"Content-Disposition": "attachment; filename=invoices.xlsx"},
+    )

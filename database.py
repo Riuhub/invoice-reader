@@ -74,16 +74,35 @@ def list_invoices():
     conn.close()
     return [dict(row) for row in rows]
 
+LOOKALIKES = str.maketrans("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX")
+
+def clean_series(text):
+    return (text or "").translate(LOOKALIKES).upper().strip()
+
 def find_duplicate(issuer_afm, series_number):
-    conn = connect()
-    row = conn.execute(
-        "SELECT id FROM invoices WHERE issuer_afm = ? AND series_number = ?",
-        (issuer_afm, series_number),
-    ).fetchone()
-    conn.close()
-    if row is None:
+    if series_number is None:
         return None
-    return row["id"]
+    conn = connect()
+    rows = conn.execute(
+        "SELECT id, series_number FROM invoices WHERE issuer_afm = ?",
+        (issuer_afm,),
+    ).fetchall()
+    conn.close()
+    for row in rows:
+        if clean_series(row["series_number"]) == clean_series(series_number):
+            return row["id"]
+    return None
+
+def list_items():
+    conn = connect()
+    rows = conn.execute(
+        """SELECT invoices.series_number, items.description, items.quantity,
+                  items.unit_price, items.vat_rate, items.net_amount
+           FROM items JOIN invoices ON items.invoice_id = invoices.id
+           ORDER BY invoices.id DESC, items.id"""
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
 
 
 
