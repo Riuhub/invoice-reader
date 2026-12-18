@@ -20,10 +20,20 @@ A small web app that reads a Greek invoice (τιμολόγιο) with an AI model
 - All fields are editable, so a person can review and correct them.
 - Approved invoices are saved in an SQLite database (header fields and line items), and a page lists the saved invoices with a link to each invoice image.
 - A duplicate check refuses to save an invoice if the same issuer ΑΦΜ and series/number are already saved.
+- The saved invoices can be downloaded as an Excel file (one sheet with the invoices, one with the line items).
+- The duplicate check ignores the difference between look-alike Greek and Latin letters in invoice numbers (for example Greek Α and Latin A).
 
 ## Tech
 
-Python, FastAPI, Gemini API (google-genai), Pydantic, PyMuPDF, SQLite, plain HTML and JavaScript.
+Python, FastAPI, Gemini API (google-genai), Pydantic, PyMuPDF, SQLite, openpyxl, pytest, plain HTML and JavaScript.
+
+## Tests
+
+```
+python -m pytest
+```
+
+The tests cover the ΑΦΜ check, dates, line totals, VAT and the grand total.
 
 ## How to run
 
