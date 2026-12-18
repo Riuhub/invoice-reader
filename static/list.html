@@ -8,28 +8,81 @@
         body {
             font-family: Arial, sans-serif;
             max-width: 1300px;
-            margin: 20px auto;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f4f6f9;
+            color: #222;
+        }
+
+        h1 {
+            margin-bottom: 4px;
+        }
+
+        a {
+            color: #2563eb;
+            margin-right: 10px;
         }
 
         table {
             border-collapse: collapse;
             width: 100%;
-            margin-top: 12px;
+            margin-top: 16px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
         }
 
-        td,
         th {
-            border: 1px solid #ccc;
-            padding: 6px;
+            background: #eef1f6;
+            font-size: 13px;
             text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
         }
 
-        th {
-            background: #f3f3f3;
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+
+        tr:hover td {
+            background: #f8fafc;
+        }
+
+        td button {
+            background: #dc2626;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 10px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        td button:hover {
+            background: #b91c1c;
+        }
+
+        .num {
+            text-align: right;
+        }
+
+        .good {
+            color: #15803d;
+            font-weight: bold;
         }
 
         .bad {
-            color: #c00;
+            color: #b91c1c;
+            font-size: 13px;
+        }
+
+        .actions {
+            white-space: nowrap;
+        }
+
+        .actions button {
+            margin-left: 12px;
         }
     </style>
 </head>
@@ -72,16 +125,24 @@
 
                 const values = [inv.id, inv.status, inv.series_number, inv.issue_date,
                 inv.issuer_name, inv.customer_name, inv.net_total, inv.vat_total, inv.grand_total];
-                for (const value of values) {
+                for (let i = 0; i < values.length; i++) {
                     const cell = document.createElement("td");
-                    cell.textContent = value ?? "";
+                    if (i >= 6 && values[i] !== null) {
+                        cell.textContent = Number(values[i]).toFixed(2);
+                        cell.className = "num";
+                    } else {
+                        cell.textContent = values[i] ?? "";
+                    }
                     row.appendChild(cell);
                 }
 
                 const problems = document.createElement("td");
-                problems.textContent = inv.problems || "none";
                 if (inv.problems) {
+                    problems.textContent = inv.problems;
                     problems.className = "bad";
+                } else {
+                    problems.textContent = "OK";
+                    problems.className = "good";
                 }
                 row.appendChild(problems);
 
@@ -93,6 +154,7 @@
                 link.appendChild(a);
                 row.appendChild(link);
                 const actions = document.createElement("td");
+                actions.className = "actions";
                 const edit = document.createElement("a");
                 edit.href = "/?edit=" + inv.id;
                 edit.textContent = "Edit";
