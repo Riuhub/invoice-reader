@@ -18,10 +18,12 @@ A small web app that reads a Greek invoice (τιμολόγιο) with an AI model
 - Problems are shown in a red box. The AI copies numbers exactly as printed and does not "fix" them, so mistakes on the invoice are caught by the checks.
 - The invoice is shown next to the form. Hover over a field to highlight where the value is on the invoice (the model returns the position of each value).
 - All fields are editable, so a person can review and correct them.
+- Approved invoices are saved in an SQLite database (header fields and line items), and a page lists the saved invoices with a link to each invoice image.
+- A duplicate check refuses to save an invoice if the same issuer ΑΦΜ and series/number are already saved.
 
 ## Tech
 
-Python, FastAPI, Gemini API (google-genai), Pydantic, PyMuPDF, plain HTML and JavaScript.
+Python, FastAPI, Gemini API (google-genai), Pydantic, PyMuPDF, SQLite, plain HTML and JavaScript.
 
 ## How to run
 
@@ -45,4 +47,4 @@ The `samples` folder contains fake invoices (including one with deliberate error
 - Highlight positions come from the AI and are not always exact.
 - Tested on clean, computer-made fake invoices, not on blurry photos or messy scans.
 - Free API tiers can be slow or busy at times, so the app has a time limit and retries.
-- Nothing is saved yet. There is no database.
+- No user login yet, and saved invoices can't be edited or deleted from the app.
