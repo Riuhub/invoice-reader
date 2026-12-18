@@ -6,7 +6,7 @@ from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice
+from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice
 import io
 from openpyxl import Workbook
 
@@ -115,4 +115,24 @@ def remove_invoice(invoice_id: int):
     if not delete_invoice(invoice_id):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"deleted": invoice_id}
+
+@app.get("/invoices/{invoice_id}")
+def one_invoice(invoice_id: int):
+    data = get_invoice(invoice_id)
+    if data is None:
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    problems = check_invoice(SavedInvoice(**data))
+    return {"invoice": data, "problems": problems}
+
+
+@app.put("/invoices/{invoice_id}")
+def change_invoice(invoice_id: int, invoice: SavedInvoice):
+    existing_id = find_duplicate(invoice.issuer_afm, invoice.series_number, invoice_id)
+    if existing_id is not None:
+        raise HTTPException(status_code=409, detail="This invoice is already saved as invoice #" + str(existing_id))
+
+    problems = check_invoice(invoice)
+    if not update_invoice(invoice_id, invoice, problems):
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"id": invoice_id}
 

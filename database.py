@@ -79,7 +79,7 @@ LOOKALIKES = str.maketrans("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX")
 def clean_series(text):
     return (text or "").translate(LOOKALIKES).upper().strip()
 
-def find_duplicate(issuer_afm, series_number):
+def find_duplicate(issuer_afm, series_number, ignore_id=None):
     if series_number is None:
         return None
     conn = connect()
@@ -89,6 +89,8 @@ def find_duplicate(issuer_afm, series_number):
     ).fetchall()
     conn.close()
     for row in rows:
+        if row["id"] == ignore_id:
+            continue
         if clean_series(row["series_number"]) == clean_series(series_number):
             return row["id"]
     return None
@@ -113,6 +115,52 @@ def delete_invoice(invoice_id):
     deleted = cursor.rowcount
     conn.close()
     return deleted > 0
+
+
+def get_invoice(invoice_id):
+    conn = connect()
+    row = conn.execute("SELECT * FROM invoices WHERE id = ?", (invoice_id,)).fetchone()
+    if row is None:
+        conn.close()
+        return None
+    invoice = dict(row)
+    items = conn.execute(
+        """SELECT description, quantity, unit_price, vat_rate, net_amount
+           FROM items WHERE invoice_id = ? ORDER BY id""",
+        (invoice_id,),
+    ).fetchall()
+    invoice["items"] = [dict(item) for item in items]
+    conn.close()
+    return invoice
+
+
+def update_invoice(invoice_id, invoice, problems):
+    conn = connect()
+    cursor = conn.execute(
+        """UPDATE invoices SET document_type = ?, series_number = ?, issue_date = ?,
+           issuer_name = ?, issuer_afm = ?, customer_name = ?, customer_afm = ?,
+           net_total = ?, vat_total = ?, grand_total = ?, problems = ?
+           WHERE id = ?""",
+        (invoice.document_type, invoice.series_number, invoice.issue_date,
+         invoice.issuer_name, invoice.issuer_afm, invoice.customer_name, invoice.customer_afm,
+         invoice.net_total, invoice.vat_total, invoice.grand_total,
+         " | ".join(problems), invoice_id),
+    )
+    if cursor.rowcount == 0:
+        conn.close()
+        return False
+
+    conn.execute("DELETE FROM items WHERE invoice_id = ?", (invoice_id,))
+    for item in invoice.items:
+        conn.execute(
+            """INSERT INTO items (invoice_id, description, quantity, unit_price, vat_rate, net_amount)
+               VALUES (?, ?, ?, ?, ?, ?)""",
+            (invoice_id, item.description, item.quantity, item.unit_price,
+             item.vat_rate, item.net_amount),
+        )
+    conn.commit()
+    conn.close()
+    return True
 
 
 

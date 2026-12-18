@@ -93,6 +93,11 @@
                 link.appendChild(a);
                 row.appendChild(link);
                 const actions = document.createElement("td");
+                const edit = document.createElement("a");
+                edit.href = "/?edit=" + inv.id;
+                edit.textContent = "Edit";
+                actions.appendChild(edit);
+                actions.appendChild(document.createTextNode(" "));
                 const button = document.createElement("button");
                 button.textContent = "Delete";
                 button.onclick = async () => {

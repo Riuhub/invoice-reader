@@ -113,9 +113,11 @@
 
         let boxes = {};
         let currentImage = "";
+        let editId = null;
 
         async function upload() {
             const status = document.getElementById("status");
+            editId = null;
             const file = document.getElementById("file").files[0];
             if (!file) {
                 status.textContent = "Choose a file first.";
@@ -204,8 +206,10 @@
                 image: currentImage
             };
 
-            const response = await fetch("/approve", {
-                method: "POST",
+            const url = editId ? "/invoices/" + editId : "/approve";
+            const method = editId ? "PUT" : "POST";
+            const response = await fetch(url, {
+                method: method,
                 headers: {"Content-Type": "application/json"},
                 body: JSON.stringify(invoice)
             });
@@ -213,7 +217,9 @@
             const data = await response.json();
             const message = document.getElementById("approvedMessage");
 
-            if (response.ok) {
+            if (response.ok && editId) {
+                loadForEdit(editId, "Changes saved.");
+            } else if (response.ok) {
                 message.textContent = "Saved as invoice #" + data.id;
                 button.disabled = true;
             } else {
@@ -283,7 +289,7 @@
             }
             result.appendChild(table);
             const button = document.createElement("button");
-            button.textContent = "Approve and save";
+            button.textContent = editId ? "Save changes" : "Approve and save";
             button.style.marginTop = "12px";
             button.onclick = () => approve(button);
             result.appendChild(button);
@@ -291,6 +297,30 @@
             const message = document.createElement("p");
             message.id = "approvedMessage";
             result.appendChild(message);
+        }
+
+        async function loadForEdit(id, note) {
+            const status = document.getElementById("status");
+            const response = await fetch("/invoices/" + id);
+            const data = await response.json();
+            if (!response.ok) {
+                status.textContent = data.detail;
+                return;
+            }
+
+            document.getElementById("result").innerHTML = "";
+            editId = id;
+            boxes = {};
+            currentImage = data.invoice.image;
+            document.getElementById("preview").src = data.invoice.image;
+            document.getElementById("imagebox").style.display = "block";
+            status.textContent = note || "Editing invoice #" + id;
+            showResult(data.invoice, data.problems);
+        }
+
+        const editParam = new URLSearchParams(window.location.search).get("edit");
+        if (editParam) {
+            loadForEdit(editParam);
         }
     </script>
 </body>
