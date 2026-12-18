@@ -111,6 +111,7 @@
         ];
 
         let boxes = {};
+        let currentImage = "";
 
         async function upload() {
             const status = document.getElementById("status");
@@ -143,6 +144,7 @@
             }
 
             document.getElementById("preview").src = data.image;
+            currentImage = data.image;
             document.getElementById("imagebox").style.display = "block";
             showResult(data.invoice, data.problems);
         }
@@ -161,6 +163,63 @@
             highlight.style.display = "block";
         }
 
+        async function approve(button) {
+            const values = {};
+            for (const input of document.querySelectorAll("#result input")) {
+                values[input.dataset.name] = input.value;
+            }
+
+            function text(name) {
+                return values[name] === "" ? null : values[name];
+            }
+
+            function number(name) {
+                return values[name] === "" ? null : Number(values[name]);
+            }
+
+            const items = [];
+            for (let i = 0; ("items." + i + ".description") in values; i++) {
+                items.push({
+                    description: text("items." + i + ".description"),
+                    quantity: number("items." + i + ".quantity"),
+                    unit_price: number("items." + i + ".unit_price"),
+                    vat_rate: number("items." + i + ".vat_rate"),
+                    net_amount: number("items." + i + ".net_amount")
+                });
+            }
+
+            const invoice = {
+                document_type: text("document_type"),
+                series_number: text("series_number"),
+                issue_date: text("issue_date"),
+                issuer_name: text("issuer_name"),
+                issuer_afm: text("issuer_afm"),
+                customer_name: text("customer_name"),
+                customer_afm: text("customer_afm"),
+                items: items,
+                net_total: number("net_total"),
+                vat_total: number("vat_total"),
+                grand_total: number("grand_total"),
+                image: currentImage
+            };
+
+            const response = await fetch("/approve", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify(invoice)
+            });
+
+            const data = await response.json();
+            const message = document.getElementById("approvedMessage");
+
+            if (response.ok) {
+                message.textContent = "Saved as invoice #" + data.id;
+                button.disabled = true;
+            } else {
+                message.textContent = "Could not save.";
+            }
+        }
+
         function hideHighlight() {
             document.getElementById("highlight").style.display = "none";
         }
@@ -173,6 +232,7 @@
             input.onmouseleave = hideHighlight;
             input.onfocus = () => showHighlight(name);
             input.onblur = hideHighlight;
+            input.dataset.name = name;
             return input;
         }
 
@@ -221,6 +281,15 @@
                 table.appendChild(row);
             }
             result.appendChild(table);
+            const button = document.createElement("button");
+            button.textContent = "Approve and save";
+            button.style.marginTop = "12px";
+            button.onclick = () => approve(button);
+            result.appendChild(button);
+
+            const message = document.createElement("p");
+            message.id = "approvedMessage";
+            result.appendChild(message);
         }
     </script>
 </body>

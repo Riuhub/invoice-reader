@@ -2,11 +2,14 @@ import os
 import uuid
 from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.responses import FileResponse
-from reader import read_invoice, file_to_image
+from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
+from pydantic import BaseModel
+from database import create_tables, save_invoice, list_invoices
 
 app = FastAPI()
+create_tables()
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
@@ -42,3 +45,28 @@ def read(file: UploadFile):
         "problems": check_invoice(invoice),
         "image": "/" + image_path,
     }
+
+
+class SavedInvoice(BaseModel):
+    document_type: str | None
+    series_number: str | None
+    issue_date: str | None
+    issuer_name: str | None
+    issuer_afm: str | None
+    customer_name: str | None
+    customer_afm: str | None
+    items: list[Item]
+    net_total: float | None
+    vat_total: float | None
+    grand_total: float | None
+    image: str | None
+
+@app.post("/approve")
+def approve(invoice: SavedInvoice):
+    problems = check_invoice(invoice)
+    invoice_id = save_invoice(invoice, problems, invoice.image)
+    return {"id": invoice_id}
+
+@app.get("/invoices")
+def invoices():
+    return list_invoices()

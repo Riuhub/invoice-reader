@@ -1,0 +1,79 @@
+import sqlite3
+
+def connect():
+    conn = sqlite3.connect("invoices.db")
+    conn.row_factory = sqlite3.Row
+    return conn
+
+def create_tables():
+    conn = connect()
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS invoices (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            status TEXT,
+            document_type TEXT,
+            series_number TEXT,
+            issue_date TEXT,
+            issuer_name TEXT,
+            issuer_afm TEXT,
+            customer_name TEXT,
+            customer_afm TEXT,
+            net_total REAL,
+            vat_total REAL,
+            grand_total REAL,
+            problems TEXT,
+            image TEXT
+        )
+    """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS items (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            invoice_id INTEGER,
+            description TEXT,
+            quantity REAL,
+            unit_price REAL,
+            vat_rate REAL,
+            net_amount REAL
+        )
+    """)
+    conn.commit()
+    conn.close()
+
+
+
+def save_invoice(invoice, problems, image):
+    conn = connect()
+    cursor = conn.execute(
+        """INSERT INTO invoices (status, document_type, series_number, issue_date,
+            issuer_name, issuer_afm, customer_name, customer_afm,
+            net_total, vat_total, grand_total, problems, image)
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)""",
+        ("approved", invoice.document_type, invoice.series_number, invoice.issue_date,
+        invoice.issuer_name, invoice.issuer_afm, invoice.customer_name, invoice.customer_afm,
+        invoice.net_total, invoice.vat_total, invoice.grand_total,
+        " | ".join(problems), image),
+    )
+    invoice_id = cursor.lastrowid
+
+    for item in invoice.items:
+        conn.execute(
+            """INSERT INTO items (invoice_id, description, quantity, unit_price, vat_rate, net_amount)
+                VALUES (?, ?, ?, ?, ?, ?)""",
+            (invoice_id, item.description, item.quantity, item.unit_price,
+             item.vat_rate, item.net_amount),
+        )
+
+    conn.commit()
+    conn.close()
+    return invoice_id
+
+def list_invoices():
+    conn = connect()
+    rows = conn.execute("SELECT * FROM invoices ORDER BY id DESC").fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+
+
+
