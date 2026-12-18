@@ -6,7 +6,7 @@ from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices
+from database import create_tables, save_invoice, list_invoices, find_duplicate
 
 app = FastAPI()
 create_tables()
@@ -67,6 +67,10 @@ class SavedInvoice(BaseModel):
 
 @app.post("/approve")
 def approve(invoice: SavedInvoice):
+    existing_id = find_duplicate(invoice.issuer_afm, invoice.series_number)
+    if existing_id is not None:
+        raise HTTPException(status_code=409, detail="This invoice is already saved as invoice #" + str(existing_id))
+
     problems = check_invoice(invoice)
     invoice_id = save_invoice(invoice, problems, invoice.image)
     return {"id": invoice_id}

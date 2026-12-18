@@ -74,6 +74,17 @@ def list_invoices():
     conn.close()
     return [dict(row) for row in rows]
 
+def find_duplicate(issuer_afm, series_number):
+    conn = connect()
+    row = conn.execute(
+        "SELECT id FROM invoices WHERE issuer_afm = ? AND series_number = ?",
+        (issuer_afm, series_number),
+    ).fetchone()
+    conn.close()
+    if row is None:
+        return None
+    return row["id"]
+
 
 
 

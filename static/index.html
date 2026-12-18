@@ -217,7 +217,7 @@
                 message.textContent = "Saved as invoice #" + data.id;
                 button.disabled = true;
             } else {
-                message.textContent = "Could not save.";
+                message.textContent = typeof data.detail === "string" ? data.detail : "Could not save.";
             }
         }
 
