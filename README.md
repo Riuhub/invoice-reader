@@ -1,60 +1,63 @@
 # Invoice Reader
 
-A small web app that reads a Greek invoice (τιμολόγιο) with an AI model, fills in a form, checks the numbers, and shows where on the invoice each value was found.
+A small web app where AI reads Greek invoices (τιμολόγια) and fills in a form. The numbers are then checked by normal code, and you can approve, save, edit and export the invoices.
 
 ![Screenshot](docs/screenshot.png)
 
+**Use only fake invoices.** The free Gemini tier may use the data it receives.
+
 ## What it does
 
-- Upload an invoice (PDF, PNG or JPG).
-- Gemini reads it and returns the fields: document type, series/number, date, issuer and customer (name and ΑΦΜ), line items, net total, VAT and grand total.
-- The app checks the result:
-  - Greek ΑΦΜ checksum (issuer and customer)
-  - date is a real date
-  - each line: quantity x unit price = net amount
+- Upload a PDF, PNG or JPG invoice and the AI reads it into an editable form
+- Checks the numbers with normal code (not AI):
+  - ΑΦΜ checksum for issuer and customer
+  - date format
+  - quantity × price = line net amount
   - lines add up to the net total
-  - VAT is correct for each line's rate (24%, 13%, ...)
+  - VAT per line rate matches the VAT total
   - net + VAT = grand total
-- Problems are shown in a red box. The AI copies numbers exactly as printed and does not "fix" them, so mistakes on the invoice are caught by the checks.
-- The invoice is shown next to the form. Hover over a field to highlight where the value is on the invoice (the model returns the position of each value).
-- All fields are editable, so a person can review and correct them.
-- Approved invoices are saved in an SQLite database (header fields and line items), and a page lists the saved invoices with a link to each invoice image.
-- A duplicate check refuses to save an invoice if the same issuer ΑΦΜ and series/number are already saved.
-- The saved invoices can be downloaded as an Excel file (one sheet with the invoices, one with the line items).
-- The duplicate check ignores the difference between look-alike Greek and Latin letters in invoice numbers (for example Greek Α and Latin A).
+- Shows problems in a box above the form
+- Hover or click a field to highlight where the value is on the invoice
+- Approve and save invoices in a SQLite database
+- Duplicate check (same issuer ΑΦΜ and series number), including Greek/Latin look-alike letters such as Α and A
+- List of saved invoices with a link to the invoice image
+- Edit and delete saved invoices (checks run again after every edit)
+- Export all saved invoices to Excel (sheets "Invoices" and "Items")
 
 ## Tech
 
-Python, FastAPI, Gemini API (google-genai), Pydantic, PyMuPDF, SQLite, openpyxl, pytest, plain HTML and JavaScript.
+Python, FastAPI, Gemini API (google-genai), Pydantic structured output, PyMuPDF, SQLite, openpyxl, pytest, plain HTML and JavaScript.
 
-## Tests
-
-```
-python -m pytest
-```
-
-The tests cover the ΑΦΜ check, dates, line totals, VAT and the grand total.
-
-## How to run
+## How to run (Windows cmd)
 
 ```
+git clone https://github.com/Riuhub/invoice-reader.git
+cd invoice-reader
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
 set GEMINI_API_KEY=your_key_here
+set GEMINI_MODEL=gemini-3.5-flash-lite
 uvicorn main:app --reload
 ```
 
-Then open http://localhost:8000.
+Then open http://localhost:8000
 
-The API key is read from an environment variable and is never stored in the code. The model can be changed with the `GEMINI_MODEL` environment variable. The default is `gemini-3.5-flash-lite`.
+The API key is only read from the environment variable. Never put it in the code.
+`GEMINI_MODEL` is optional; the default is `gemini-3.5-flash-lite`.
 
-The `samples` folder contains fake invoices (including one with deliberate errors). Use only fake invoices: on the free Gemini tier, Google may use the data you send.
+## Tests
+
+```
+pytest
+```
+
+There are 15 tests for the checks (ΑΦΜ, totals, VAT, dates, look-alike letters).
 
 ## Limitations
 
-- Only page 1 of a PDF is read.
-- Highlight positions come from the AI and are not always exact.
-- Tested on clean, computer-made fake invoices, not on blurry photos or messy scans.
-- Free API tiers can be slow or busy at times, so the app has a time limit and retries.
-- No user login yet, and saved invoices can't be edited or deleted from the app.
+- Reads only page 1 of a PDF
+- The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times
+- Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
+- Tested with fake invoices only
+- No login and no multiple users; it is a local demo
