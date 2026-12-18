@@ -53,6 +53,7 @@
             <th>Total</th>
             <th>Problems</th>
             <th>Invoice</th>
+            <th></th>
         </tr>
     </table>
 
@@ -91,6 +92,20 @@
                 a.textContent = "View";
                 link.appendChild(a);
                 row.appendChild(link);
+                const actions = document.createElement("td");
+                const button = document.createElement("button");
+                button.textContent = "Delete";
+                button.onclick = async () => {
+                    if (!confirm("Delete invoice " + inv.series_number + "?")) {
+                        return;
+                    }
+                    const response = await fetch("/invoices/" + inv.id, {method: "DELETE"});
+                    if (response.ok) {
+                        row.remove();
+                    }
+                };
+                actions.appendChild(button);
+                row.appendChild(actions);
 
                 table.appendChild(row);
             }

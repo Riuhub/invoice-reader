@@ -6,7 +6,7 @@ from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items
+from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice
 import io
 from openpyxl import Workbook
 
@@ -109,3 +109,10 @@ def export():
         media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
         headers={"Content-Disposition": "attachment; filename=invoices.xlsx"},
     )
+
+@app.delete("/invoices/{invoice_id}")
+def remove_invoice(invoice_id: int):
+    if not delete_invoice(invoice_id):
+        raise HTTPException(status_code=404, detail="Invoice not found")
+    return {"deleted": invoice_id}
+

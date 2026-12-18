@@ -105,5 +105,15 @@ def list_items():
     return [dict(row) for row in rows]
 
 
+def delete_invoice(invoice_id):
+    conn = connect()
+    conn.execute("DELETE FROM items WHERE invoice_id = ?", (invoice_id,))
+    cursor = conn.execute("DELETE FROM invoices WHERE id = ?", (invoice_id,))
+    conn.commit()
+    deleted = cursor.rowcount
+    conn.close()
+    return deleted > 0
+
+
 
 
