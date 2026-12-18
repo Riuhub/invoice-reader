@@ -7,7 +7,7 @@
     <style>
         body {
             font-family: Arial, sans-serif;
-            max-width: 800px;
+            max-width: 1300px;
             margin: 20px auto;
         }
 
@@ -48,6 +48,35 @@
             padding: 8px;
             margin-top: 12px;
         }
+
+        #layout {
+            display: flex;
+            gap: 20px;
+        }
+
+        #imagebox {
+            width: 50%;
+            align-self: flex-start;
+            position: sticky;
+            top: 10px;
+            display: none;
+        }
+
+        #preview {
+            width: 100%;
+            display: block;
+        }
+
+        #highlight {
+            position: absolute;
+            background: rgba(255, 235, 0, 0.4);
+            pointer-events: none;
+            display: none;
+        }
+
+        #result {
+            width: 50%;
+        }
     </style>
 </head>
 
@@ -59,7 +88,13 @@
     <button onclick="upload()">Read invoice</button>
     <p id="status"></p>
 
-    <div id="result"></div>
+    <div id="layout">
+        <div id="imagebox">
+            <img id="preview">
+            <div id="highlight"></div>
+        </div>
+        <div id="result"></div>
+    </div>
 
     <script>
         const fields = [
@@ -75,6 +110,8 @@
             ["grand_total", "Grand total"]
         ];
 
+        let boxes = {};
+
         async function upload() {
             const status = document.getElementById("status");
             const file = document.getElementById("file").files[0];
@@ -85,6 +122,7 @@
 
             status.textContent = "Reading invoice... this can take up to a minute.";
             document.getElementById("result").innerHTML = "";
+            document.getElementById("imagebox").style.display = "none";
 
             const formData = new FormData();
             formData.append("file", file);
@@ -98,13 +136,43 @@
             }
 
             status.textContent = "";
+
+            boxes = {};
+            for (const b of data.invoice.boxes) {
+                boxes[b.field] = b.box;
+            }
+
+            document.getElementById("preview").src = data.image;
+            document.getElementById("imagebox").style.display = "block";
             showResult(data.invoice, data.problems);
         }
 
-        function makeInput(value) {
+        function showHighlight(name) {
+            const box = boxes[name];
+            if (!box) {
+                return;
+            }
+            const [ymin, xmin, ymax, xmax] = box;
+            const highlight = document.getElementById("highlight");
+            highlight.style.top = (ymin / 10) + "%";
+            highlight.style.left = (xmin / 10) + "%";
+            highlight.style.width = ((xmax - xmin) / 10) + "%";
+            highlight.style.height = ((ymax - ymin) / 10) + "%";
+            highlight.style.display = "block";
+        }
+
+        function hideHighlight() {
+            document.getElementById("highlight").style.display = "none";
+        }
+
+        function makeInput(value, name) {
             const input = document.createElement("input");
             input.type = "text";
             input.value = value ?? "";
+            input.onmouseenter = () => showHighlight(name);
+            input.onmouseleave = hideHighlight;
+            input.onfocus = () => showHighlight(name);
+            input.onblur = hideHighlight;
             return input;
         }
 
@@ -135,18 +203,19 @@
             for (const [key, label] of fields) {
                 const lab = document.createElement("label");
                 lab.textContent = label;
-                lab.appendChild(makeInput(invoice[key]));
+                lab.appendChild(makeInput(invoice[key], key));
                 result.appendChild(lab);
             }
 
             // Line items
             const table = document.createElement("table");
             table.innerHTML = "<tr><th>Description</th><th>Qty</th><th>Unit price</th><th>VAT %</th><th>Net</th></tr>";
-            for (const item of invoice.items) {
+            for (let i = 0; i < invoice.items.length; i++) {
+                const item = invoice.items[i];
                 const row = document.createElement("tr");
                 for (const key of ["description", "quantity", "unit_price", "vat_rate", "net_amount"]) {
                     const cell = document.createElement("td");
-                    cell.appendChild(makeInput(item[key]));
+                    cell.appendChild(makeInput(item[key], "items." + i + "." + key));
                     row.appendChild(cell);
                 }
                 table.appendChild(row);

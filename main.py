@@ -2,11 +2,13 @@ import os
 import uuid
 from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.responses import FileResponse
-from reader import read_invoice
+from reader import read_invoice, file_to_image
 from checks import check_invoice
+from fastapi.staticfiles import StaticFiles
 
 app = FastAPI()
 os.makedirs("uploads", exist_ok=True)
+app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 @app.get("/")
 def home():
@@ -24,7 +26,19 @@ def read(file: UploadFile):
 
     try:
         invoice = read_invoice(path)
-    except Exception:
+    except Exception as error:
+        print("Reading failed:", error)
         raise HTTPException(status_code = 503, detail = "The AI service is busy. Please try again.")
 
-    return {"invoice": invoice.model_dump(), "problems": check_invoice(invoice)}
+    image_path = path
+    if extension == ".pdf":
+        image_bytes, mime = file_to_image(path)
+        image_path = path + ".png"
+        with open(image_path, "wb") as f:
+            f.write(image_bytes)
+
+    return {
+        "invoice": invoice.model_dump(),
+        "problems": check_invoice(invoice),
+        "image": "/" + image_path,
+    }
