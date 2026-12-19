@@ -8,7 +8,8 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 ## What it does
 
-- Upload a PDF, PNG or JPG invoice and the AI reads it into an editable form
+- Upload one or several PDF, PNG or JPG invoices. They are read one after another, and a list shows the status of each file
+- Review the invoices one by one: the AI fills an editable form, and you correct it and approve it
 - Checks the numbers with normal code (not AI):
   - ΑΦΜ checksum for issuer and customer
   - date format
@@ -26,7 +27,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 ## Tech
 
-Python, FastAPI, Gemini API (google-genai), Pydantic structured output, PyMuPDF, SQLite, openpyxl, pytest, plain HTML and JavaScript.
+Python, FastAPI, Gemini API (google-genai), Pydantic structured output, PyMuPDF, SQLite, openpyxl, pytest, plain HTML, CSS and JavaScript.
 
 ## How to run (Windows cmd)
 
@@ -59,5 +60,14 @@ There are 15 tests for the checks (ΑΦΜ, totals, VAT, dates, look-alike letter
 - Reads only page 1 of a PDF
 - The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
+- The list of files waiting for review is only kept in the browser tab; invoices are safe once approved and saved
 - Tested with fake invoices only
 - No login and no multiple users; it is a local demo
+
+## Ideas for next steps
+
+- Watch an inbox folder and read new scans automatically
+- Keep the review queue in the database
+- Login and user accounts
+- PostgreSQL and Docker for deployment
+- Export in the format of accounting software

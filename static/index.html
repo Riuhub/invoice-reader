@@ -141,6 +141,35 @@
         #result:empty {
             display: none;
         }
+
+        #queue {
+            margin: 10px 0 16px;
+        }
+
+        .queue-row {
+            display: flex;
+            gap: 12px;
+            align-items: center;
+            background: white;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            padding: 6px 10px;
+            margin-top: 4px;
+        }
+
+        .queue-row.current {
+            border-color: #2563eb;
+        }
+
+        .queue-row .name {
+            flex: 1;
+            font-weight: bold;
+        }
+
+        .queue-row .state {
+            flex: 2;
+            font-size: 13px;
+        }
     </style>
 </head>
 
@@ -149,9 +178,11 @@
     <p>Use only fake invoices.</p>
     <p><a href="/list">Saved invoices</a></p>
 
-    <input type="file" id="file" accept=".pdf,.png,.jpg,.jpeg">
-    <button onclick="upload()">Read invoice</button>
+    <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg">
+    <button onclick="upload()">Read invoices</button>
+    <button onclick="clearQueue()">Clear list</button>
     <p id="status"></p>
+    <div id="queue"></div>
 
     <div id="layout">
         <div id="imagebox">
@@ -178,42 +209,180 @@
         let boxes = {};
         let currentImage = "";
         let editId = null;
+        let queue = [];
+        let current = null;
+        let working = false;
 
-        async function upload() {
+        function upload() {
             const status = document.getElementById("status");
-            editId = null;
-            const file = document.getElementById("file").files[0];
-            if (!file) {
-                status.textContent = "Choose a file first.";
+            const files = document.getElementById("file").files;
+            if (files.length === 0) {
+                status.textContent = "Choose at least one file first.";
                 return;
             }
-
-            status.textContent = "Reading invoice... this can take up to a minute.";
-            document.getElementById("result").innerHTML = "";
-            document.getElementById("imagebox").style.display = "none";
-
-            const formData = new FormData();
-            formData.append("file", file);
-
-            const response = await fetch("/read", {method: "POST", body: formData});
-            const data = await response.json();
-
-            if (!response.ok) {
-                status.textContent = data.detail;
-                return;
-            }
-
             status.textContent = "";
 
+            for (const file of files) {
+                queue.push({file: file, state: "waiting", invoice: null, problems: [], image: "", error: ""});
+            }
+            document.getElementById("file").value = "";
+            showQueue();
+            processQueue();
+        }
+
+        async function processQueue() {
+            if (working) {
+                return;
+            }
+            working = true;
+
+            for (const item of queue) {
+                if (item.state !== "waiting") {
+                    continue;
+                }
+                item.state = "reading";
+                showQueue();
+
+                const formData = new FormData();
+                formData.append("file", item.file);
+                try {
+                    const response = await fetch("/read", {method: "POST", body: formData});
+                    const data = await response.json();
+                    if (response.ok) {
+                        item.state = "ready";
+                        item.invoice = data.invoice;
+                        item.problems = data.problems;
+                        item.image = data.image;
+                    } else {
+                        item.state = "failed";
+                        item.error = data.detail;
+                    }
+                } catch (error) {
+                    item.state = "failed";
+                    item.error = "Could not reach the server.";
+                }
+                showQueue();
+            }
+
+            working = false;
+        }
+
+        function showQueue() {
+            const box = document.getElementById("queue");
+            box.innerHTML = "";
+
+            queue.forEach((item, index) => {
+                if (item.state === "saved") {
+                    return;
+                }
+                const row = document.createElement("div");
+                row.className = index === current ? "queue-row current" : "queue-row";
+
+                const name = document.createElement("span");
+                name.className = "name";
+                name.textContent = item.file.name;
+                row.appendChild(name);
+
+                const state = document.createElement("span");
+                state.className = "state";
+                if (item.state === "waiting") {
+                    state.textContent = "Waiting";
+                } else if (item.state === "reading") {
+                    state.textContent = "Reading...";
+                } else if (item.state === "ready") {
+                    state.textContent = item.problems.length === 0
+                        ? "Ready, no problems"
+                        : "Ready, " + item.problems.length + " problem(s) to check";
+                } else if (item.state === "saved") {
+                    state.textContent = "Saved";
+                } else {
+                    state.textContent = "Failed: " + item.error;
+                }
+                row.appendChild(state);
+
+                if (item.state === "ready") {
+                    const button = document.createElement("button");
+                    button.textContent = "Review";
+                    button.onclick = () => review(index);
+                    row.appendChild(button);
+                } else if (item.state === "failed" && item.file instanceof File) {
+                    const button = document.createElement("button");
+                    button.textContent = "Try again";
+                    button.onclick = () => {
+                        item.state = "waiting";
+                        showQueue();
+                        processQueue();
+                    };
+                    row.appendChild(button);
+                }
+
+                box.appendChild(row);
+            });
+            saveQueue();
+        }
+
+        function saveQueue() {
+            try {
+                const plain = queue.map(item => ({
+                    name: item.file.name,
+                    state: item.state,
+                    invoice: item.invoice,
+                    problems: item.problems,
+                    image: item.image,
+                    error: item.error
+                }));
+                sessionStorage.setItem("queue", JSON.stringify(plain));
+            } catch (error) {
+            }
+        }
+
+        function restoreQueue() {
+            try {
+                const saved = JSON.parse(sessionStorage.getItem("queue") || "[]");
+                for (const item of saved) {
+                    if (item.state === "waiting" || item.state === "reading") {
+                        item.state = "failed";
+                        item.error = "Interrupted. Choose the file again.";
+                    }
+                    queue.push({
+                        file: {name: item.name},
+                        state: item.state,
+                        invoice: item.invoice,
+                        problems: item.problems,
+                        image: item.image,
+                        error: item.error
+                    });
+                }
+            } catch (error) {
+            }
+            showQueue();
+        }
+
+        function clearQueue() {
+            queue.length = 0;
+            current = null;
+            showQueue();
+        }
+
+
+
+        function review(index) {
+            const item = queue[index];
+            current = index;
+            editId = null;
+
             boxes = {};
-            for (const b of data.invoice.boxes) {
+            for (const b of item.invoice.boxes) {
                 boxes[b.field] = b.box;
             }
 
-            document.getElementById("preview").src = data.image;
-            currentImage = data.image;
+            currentImage = item.image;
+            document.getElementById("preview").src = item.image;
             document.getElementById("imagebox").style.display = "block";
-            showResult(data.invoice, data.problems);
+            document.getElementById("result").innerHTML = "";
+            document.getElementById("status").textContent = "";
+            showResult(item.invoice, item.problems);
+            showQueue();
         }
 
         function showHighlight(name) {
@@ -286,6 +455,10 @@
             } else if (response.ok) {
                 message.textContent = "Saved as invoice #" + data.id;
                 button.disabled = true;
+                if (current !== null) {
+                    queue[current].state = "saved";
+                    showQueue();
+                }
             } else {
                 message.textContent = typeof data.detail === "string" ? data.detail : "Could not save.";
             }
@@ -374,6 +547,7 @@
 
             document.getElementById("result").innerHTML = "";
             editId = id;
+            current = null;
             boxes = {};
             currentImage = data.invoice.image;
             document.getElementById("preview").src = data.invoice.image;
@@ -386,6 +560,8 @@
         if (editParam) {
             loadForEdit(editParam);
         }
+
+        restoreQueue();
     </script>
 </body>
 
