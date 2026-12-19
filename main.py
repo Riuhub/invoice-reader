@@ -6,12 +6,20 @@ from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice
+from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice, list_inbox, get_inbox, mark_inbox_done
 import io
 from openpyxl import Workbook
+import threading
+from watcher import watch_inbox
+from worker import work_inbox
+import json
+import shutil
 
 app = FastAPI()
 create_tables()
+os.makedirs("inbox/done", exist_ok=True)
+threading.Thread(target=watch_inbox, daemon=True).start()
+threading.Thread(target=work_inbox, daemon=True).start()
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
@@ -66,6 +74,17 @@ class SavedInvoice(BaseModel):
     vat_total: float | None
     grand_total: float | None
     image: str | None
+    inbox_id: int | None = None
+
+def move_to_done(inbox_id):
+    row = get_inbox(inbox_id)
+    if row is None:
+        return
+    new_name = str(inbox_id) + "_" + row["filename"]
+    source = os.path.join("inbox", row["filename"])
+    if os.path.exists(source):
+        shutil.move(source, os.path.join("inbox", "done", new_name))
+    mark_inbox_done(inbox_id, new_name)
 
 @app.post("/approve")
 def approve(invoice: SavedInvoice):
@@ -75,6 +94,8 @@ def approve(invoice: SavedInvoice):
 
     problems = check_invoice(invoice)
     invoice_id = save_invoice(invoice, problems, invoice.image)
+    if invoice.inbox_id is not None:
+        move_to_done(invoice.inbox_id)
     return {"id": invoice_id}
 
 @app.get("/invoices")
@@ -136,3 +157,20 @@ def change_invoice(invoice_id: int, invoice: SavedInvoice):
         raise HTTPException(status_code=404, detail="Invoice not found")
     return {"id": invoice_id}
 
+
+@app.get("/inbox/files")
+def inbox_files():
+    return list_inbox()
+
+
+@app.get("/inbox")
+def inbox_page():
+    return FileResponse("static/inbox.html")
+
+@app.get("/inbox/{inbox_id}")
+def inbox_item(inbox_id: int):
+    row = get_inbox(inbox_id)
+    if row is None or row["status"] != "to_review":
+        raise HTTPException(status_code=404, detail="This inbox file is not ready for review")
+    result = json.loads(row["result"])
+    return {"invoice": result["invoice"], "problems": result["problems"], "image": row["image"]}

@@ -24,6 +24,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 - List of saved invoices with a link to the invoice image
 - Edit and delete saved invoices (checks run again after every edit)
 - Export all saved invoices to Excel (sheets "Invoices" and "Items")
+- Inbox folder: files copied into `inbox/` (for example by a scanner) are found and read automatically in the background, and wait on the Inbox page for review. Approving an invoice moves the file to `inbox/done`
 
 ## Tech
 
@@ -66,7 +67,8 @@ There are 15 tests for the checks (ΑΦΜ, totals, VAT, dates, look-alike letter
 
 ## Ideas for next steps
 
-- Watch an inbox folder and read new scans automatically
+- Dismiss button for duplicate or unwanted inbox files
+- Move the review to a login-protected, multi-user version
 - Keep the review queue in the database
 - Login and user accounts
 - PostgreSQL and Docker for deployment

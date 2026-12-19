@@ -43,7 +43,7 @@ Rules:
    -Write the date as DD/MM/YYYY.
    -Write the AFM (ΑΦΜ) as digits only.
    -vat_rate is a number like 24 or 13.
-   -If the VAT is shown on several lines (one per VAT rate), vat_total is their sum, and its box must cover all of those VAT lines.
+   -If the VAT is shown on several lines (one per VAT rate), vat_total is their sum, and its box must cover all of those VAT lines. Add the VAT lines carefully and check the sum before answering.
    -document_type is the title of the document, for example "ΤΙΜΟΛΟΓΙΟ ΠΑΡΟΧΗΣ ΥΠΗΡΕΣΙΩΝ"
    -if something is not on the document, use null. Never guess.
    -Also fill "boxes". For every field you filled in, add one entry.

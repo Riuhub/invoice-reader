@@ -37,6 +37,18 @@ def create_tables():
             net_amount REAL
         )
     """)
+
+    conn.execute("""
+        CREATE TABLE IF NOT EXISTS inbox (
+            id INTEGER PRIMARY KEY AUTOINCREMENT,
+            filename TEXT UNIQUE,
+            status TEXT,
+            error TEXT,
+            result TEXT,
+            image TEXT
+        )
+    """)
+
     conn.commit()
     conn.close()
 
@@ -162,6 +174,83 @@ def update_invoice(invoice_id, invoice, problems):
     conn.close()
     return True
 
+def add_inbox_file(filename):
+    conn = connect()
+    cursor = conn.execute(
+        "INSERT OR IGNORE INTO inbox (filename, status) VALUES (?, 'waiting')",
+        (filename,),
+    )
+    conn.commit()
+    added = cursor.rowcount > 0
+    conn.close()
+    return added
+
+
+def list_inbox():
+    conn = connect()
+    rows = conn.execute(
+        "SELECT id, filename, status, error FROM inbox WHERE status != 'done' ORDER BY id"
+    ).fetchall()
+    conn.close()
+    return [dict(row) for row in rows]
+
+
+def next_waiting():
+    conn = connect()
+    row = conn.execute(
+        "SELECT id, filename FROM inbox WHERE status = 'waiting' ORDER BY id LIMIT 1"
+    ).fetchone()
+    if row is None:
+        conn.close()
+        return None
+    conn.execute("UPDATE inbox SET status = 'reading' WHERE id = ?", (row["id"],))
+    conn.commit()
+    conn.close()
+    return dict(row)
+
+
+def finish_inbox(inbox_id, result, image):
+    conn = connect()
+    conn.execute(
+        "UPDATE inbox SET status = 'to_review', result = ?, image = ? WHERE id = ?",
+        (result, image, inbox_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def fail_inbox(inbox_id, error):
+    conn = connect()
+    conn.execute(
+        "UPDATE inbox SET status = 'failed', error = ? WHERE id = ?",
+        (error, inbox_id),
+    )
+    conn.commit()
+    conn.close()
+
+
+def reset_reading():
+    conn = connect()
+    conn.execute("UPDATE inbox SET status = 'waiting' WHERE status = 'reading'")
+    conn.commit()
+    conn.close()
+
+
+def get_inbox(inbox_id):
+    conn = connect()
+    row = conn.execute("SELECT * FROM inbox WHERE id = ?", (inbox_id,)).fetchone()
+    conn.close()
+    return dict(row) if row else None
+
+
+def mark_inbox_done(inbox_id, new_name):
+    conn = connect()
+    conn.execute(
+        "UPDATE inbox SET status = 'done', filename = ? WHERE id = ?",
+        (new_name, inbox_id),
+    )
+    conn.commit()
+    conn.close()
 
 
 

@@ -176,7 +176,7 @@
 <body>
     <h1>Invoice Reader</h1>
     <p>Use only fake invoices.</p>
-    <p><a href="/list">Saved invoices</a></p>
+    <p><a href="/inbox">Inbox</a> &nbsp; <a href="/list">Saved invoices</a></p>
 
     <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg">
     <button onclick="upload()">Read invoices</button>
@@ -209,6 +209,7 @@
         let boxes = {};
         let currentImage = "";
         let editId = null;
+        let inboxId = null;
         let queue = [];
         let current = null;
         let working = false;
@@ -367,6 +368,7 @@
 
 
         function review(index) {
+            inboxId = null;
             const item = queue[index];
             current = index;
             editId = null;
@@ -436,7 +438,8 @@
                 net_total: number("net_total"),
                 vat_total: number("vat_total"),
                 grand_total: number("grand_total"),
-                image: currentImage
+                image: currentImage,
+                inbox_id: inboxId
             };
 
             const url = editId ? "/invoices/" + editId : "/approve";
@@ -547,6 +550,7 @@
 
             document.getElementById("result").innerHTML = "";
             editId = id;
+            inboxId = null;
             current = null;
             boxes = {};
             currentImage = data.invoice.image;
@@ -556,9 +560,39 @@
             showResult(data.invoice, data.problems);
         }
 
+        async function loadFromInbox(id) {
+            const status = document.getElementById("status");
+            const response = await fetch("/inbox/" + id);
+            const data = await response.json();
+            if (!response.ok) {
+                status.textContent = data.detail;
+                return;
+            }
+
+            editId = null;
+            inboxId = Number(id);
+            current = null;
+            boxes = {};
+            for (const b of data.invoice.boxes) {
+                boxes[b.field] = b.box;
+            }
+
+            currentImage = data.image;
+            document.getElementById("preview").src = data.image;
+            document.getElementById("imagebox").style.display = "block";
+            document.getElementById("result").innerHTML = "";
+            status.textContent = "Reviewing inbox file";
+            showResult(data.invoice, data.problems);
+        }
+
         const editParam = new URLSearchParams(window.location.search).get("edit");
         if (editParam) {
             loadForEdit(editParam);
+        }
+
+        const inboxParam = new URLSearchParams(window.location.search).get("inbox");
+        if (inboxParam) {
+            loadFromInbox(inboxParam);
         }
 
         restoreQueue();

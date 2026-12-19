@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title>Inbox</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1300px;
+            margin: 0 auto;
+            padding: 20px;
+            background: #f4f6f9;
+            color: #222;
+        }
+
+        h1 {
+            margin-bottom: 4px;
+        }
+
+        a {
+            color: #2563eb;
+            margin-right: 10px;
+        }
+
+        table {
+            border-collapse: collapse;
+            width: 100%;
+            margin-top: 16px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+        }
+
+        th {
+            background: #eef1f6;
+            font-size: 13px;
+            text-align: left;
+            padding: 8px;
+            border-bottom: 1px solid #ddd;
+        }
+
+        td {
+            padding: 8px;
+            border-bottom: 1px solid #eee;
+        }
+    </style>
+</head>
+
+<body>
+    <h1>Inbox</h1>
+    <a href="/">Read invoices</a>
+    <a href="/list">Saved invoices</a>
+    <p id="empty"></p>
+
+    <table id="table">
+        <tr>
+            <th>ID</th>
+            <th>File</th>
+            <th>Status</th>
+            <th></th>
+        </tr>
+    </table>
+
+    <script>
+        async function load() {
+            const response = await fetch("/inbox/files");
+            const files = await response.json();
+
+            const table = document.getElementById("table");
+            while (table.rows.length > 1) {
+                table.deleteRow(1);
+            }
+
+            document.getElementById("empty").textContent = files.length === 0 ? "The inbox is empty." : "";
+
+            for (const file of files) {
+                const row = table.insertRow();
+                row.insertCell().textContent = file.id;
+                row.insertCell().textContent = file.filename;
+                row.insertCell().textContent = file.status === "failed" ? "failed: " + file.error : file.status;
+                const action = row.insertCell();
+                if (file.status === "to_review") {
+                    const a = document.createElement("a");
+                    a.href = "/?inbox=" + file.id;
+                    a.textContent = "Review";
+                    action.appendChild(a);
+                }
+            }
+        }
+
+        load();
+        setInterval(load, 5000);
+    </script>
+</body>
+
+</html>
