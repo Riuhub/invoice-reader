@@ -176,14 +176,17 @@ def update_invoice(invoice_id, invoice, problems):
 
 def add_inbox_file(filename):
     conn = connect()
-    cursor = conn.execute(
-        "INSERT OR IGNORE INTO inbox (filename, status) VALUES (?, 'waiting')",
+    row = conn.execute("SELECT id FROM inbox WHERE filename = ?", (filename,)).fetchone()
+    if row is not None:
+        conn.close()
+        return False
+    conn.execute(
+        "INSERT INTO inbox (filename, status) VALUES (?, 'waiting')",
         (filename,),
     )
     conn.commit()
-    added = cursor.rowcount > 0
     conn.close()
-    return added
+    return True
 
 
 def list_inbox():
