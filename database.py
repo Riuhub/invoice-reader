@@ -256,4 +256,18 @@ def mark_inbox_done(inbox_id, new_name):
     conn.close()
 
 
+def mark_inbox_dismissed(inbox_id, new_name):
+    conn = connect()
+    conn.execute("UPDATE inbox SET filename = ?, status = 'dismissed' WHERE id = ?", (new_name, inbox_id))
+    conn.commit()
+    conn.close()
+
+
+def restore_inbox(inbox_id):
+    conn = connect()
+    conn.execute("UPDATE inbox SET status = 'waiting', error = NULL, result = NULL, image = NULL WHERE id = ?", (inbox_id,))
+    conn.commit()
+    conn.close()
+
+
 

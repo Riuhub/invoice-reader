@@ -5,87 +5,289 @@
     <meta charset="utf-8">
     <title>Inbox</title>
     <style>
+        * {
+            box-sizing: border-box;
+        }
+
         body {
-            font-family: Arial, sans-serif;
+            font-family: system-ui, "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            background: #f3f5f9;
+            color: #1f2937;
+            font-size: 15px;
+        }
+
+        .nav {
+            background: #1e3a5f;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 24px;
+            height: 56px;
+        }
+
+        .nav .logo {
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 24px;
+        }
+
+        .nav a {
+            color: #cbd8ea;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: #2c4f7c;
+            color: white;
+        }
+
+        .badge {
+            display: inline-block;
+            background: #f59e0b;
+            color: #1f2937;
+            border-radius: 10px;
+            padding: 1px 8px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 4px;
+        }
+
+        .badge:empty {
+            display: none;
+        }
+
+        .page {
             max-width: 1300px;
-            margin: 0 auto;
-            padding: 20px;
-            background: #f4f6f9;
-            color: #222;
+            margin: 24px auto;
+            padding: 0 24px;
         }
 
         h1 {
-            margin-bottom: 4px;
+            font-size: 22px;
+            margin: 0 0 16px;
+        }
+
+        h2 {
+            font-size: 17px;
+            margin: 32px 0 0;
+            color: #4b5563;
         }
 
         a {
             color: #2563eb;
-            margin-right: 10px;
         }
 
         table {
             border-collapse: collapse;
             width: 100%;
-            margin-top: 16px;
+            margin-top: 12px;
             background: white;
-            border-radius: 8px;
-            box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e1e6ee;
         }
 
         th {
-            background: #eef1f6;
-            font-size: 13px;
+            background: #f8fafc;
+            font-size: 12px;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #6b7280;
             text-align: left;
-            padding: 8px;
-            border-bottom: 1px solid #ddd;
+            padding: 11px 12px;
         }
 
         td {
-            padding: 8px;
-            border-bottom: 1px solid #eee;
+            padding: 11px 12px;
+            border-top: 1px solid #eef1f6;
+        }
+
+        tr:hover td {
+            background: #fafcff;
+        }
+
+        .status {
+            display: inline-block;
+            padding: 3px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            background: #e5e7eb;
+            color: #374151;
+        }
+
+        .status.reading {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .status.to_review {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .status.failed {
+            background: #fee2e2;
+            color: #991b1b;
+        }
+
+        .small {
+            background: #e5e7eb;
+            color: #374151;
+            border: none;
+            border-radius: 6px;
+            padding: 4px 12px;
+            font-size: 13px;
+            cursor: pointer;
+            margin-left: 14px;
+        }
+
+        .small:hover {
+            background: #d1d5db;
+        }
+
+        #empty {
+            color: #6b7280;
         }
     </style>
 </head>
 
 <body>
-    <h1>Inbox</h1>
-    <a href="/">Read invoices</a>
-    <a href="/list">Saved invoices</a>
-    <p id="empty"></p>
+    <div class="nav">
+        <span class="logo">Invoice Reader</span>
+        <a href="/" class="active">Inbox <span id="badge" class="badge"></span></a>
+        <a href="/list">Saved invoices</a>
+        <a href="/upload">Upload</a>
+    </div>
 
-    <table id="table">
-        <tr>
-            <th>ID</th>
-            <th>File</th>
-            <th>Status</th>
-            <th></th>
-        </tr>
-    </table>
+    <div class="page">
+        <h1>Inbox</h1>
+        <p id="empty"></p>
+
+        <table id="table">
+            <tr>
+                <th>ID</th>
+                <th>File</th>
+                <th>Status</th>
+                <th></th>
+            </tr>
+        </table>
+
+        <div id="dismissedBox">
+            <h2>Dismissed</h2>
+            <table id="dismissedTable">
+                <tr>
+                    <th>ID</th>
+                    <th>File</th>
+                    <th></th>
+                </tr>
+            </table>
+        </div>
+    </div>
 
     <script>
+        const labels = {
+            waiting: "Waiting",
+            reading: "Reading...",
+            to_review: "To review",
+            failed: "Failed"
+        };
+
         async function load() {
             const response = await fetch("/inbox/files");
             const files = await response.json();
+
+            const active = files.filter(f => f.status !== "dismissed");
+            const dismissed = files.filter(f => f.status === "dismissed");
 
             const table = document.getElementById("table");
             while (table.rows.length > 1) {
                 table.deleteRow(1);
             }
+            const dismissedTable = document.getElementById("dismissedTable");
+            while (dismissedTable.rows.length > 1) {
+                dismissedTable.deleteRow(1);
+            }
 
-            document.getElementById("empty").textContent = files.length === 0 ? "The inbox is empty." : "";
+            document.getElementById("empty").textContent = active.length === 0 ? "The inbox is empty." : "";
+            document.getElementById("dismissedBox").style.display = dismissed.length === 0 ? "none" : "block";
+            const count = active.filter(f => f.status === "to_review").length;
+            document.getElementById("badge").textContent = count > 0 ? count : "";
 
-            for (const file of files) {
+            for (const file of active) {
                 const row = table.insertRow();
                 row.insertCell().textContent = file.id;
                 row.insertCell().textContent = file.filename;
-                row.insertCell().textContent = file.status === "failed" ? "failed: " + file.error : file.status;
+
+                const status = document.createElement("span");
+                status.className = "status " + file.status;
+                status.textContent = labels[file.status] || file.status;
+                if (file.status === "failed") {
+                    status.textContent = "Failed: " + file.error;
+                }
+                row.insertCell().appendChild(status);
+
                 const action = row.insertCell();
                 if (file.status === "to_review") {
                     const a = document.createElement("a");
-                    a.href = "/?inbox=" + file.id;
+                    a.href = "/upload?inbox=" + file.id;
                     a.textContent = "Review";
                     action.appendChild(a);
                 }
+                if (file.status === "failed") {
+                    const retry = document.createElement("button");
+                    retry.textContent = "Retry";
+                    retry.className = "small";
+                    retry.onclick = async () => {
+                        const response = await fetch("/inbox/" + file.id + "/retry", {method: "POST"});
+                        if (!response.ok) {
+                            const data = await response.json();
+                            alert(data.detail);
+                        }
+                        load();
+                    };
+                    action.appendChild(retry);
+                }
+                if (file.status === "to_review" || file.status === "failed") {
+                    const button = document.createElement("button");
+                    button.textContent = "Dismiss";
+                    button.className = "small";
+                    button.onclick = async () => {
+                        if (!confirm("Dismiss " + file.filename + "?")) {
+                            return;
+                        }
+                        await fetch("/inbox/" + file.id + "/dismiss", {method: "POST"});
+                        load();
+                    };
+                    action.appendChild(button);
+                }
+            }
+
+            for (const file of dismissed) {
+                const row = dismissedTable.insertRow();
+                row.insertCell().textContent = file.id;
+                row.insertCell().textContent = file.filename;
+
+                const action = row.insertCell();
+                const a = document.createElement("a");
+                a.href = "/upload?inbox=" + file.id + "&dismissed=1";
+                a.textContent = "Review";
+                action.appendChild(a);
+                const button = document.createElement("button");
+                button.textContent = "Restore";
+                button.className = "small";
+                button.onclick = async () => {
+                    const response = await fetch("/inbox/" + file.id + "/restore", {method: "POST"});
+                    if (!response.ok) {
+                        const data = await response.json();
+                        alert(data.detail);
+                    }
+                    load();
+                };
+                action.appendChild(button);
             }
         }
 

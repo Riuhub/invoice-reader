@@ -8,23 +8,31 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 ## What it does
 
-- Upload one or several PDF, PNG or JPG invoices. They are read one after another, and a list shows the status of each file
-- Inbox folder: files copied into `inbox/` (for example by a scanner) are found and read automatically in the background, and wait on the Inbox page for review. Approving an invoice moves the file to `inbox/done`
-- Review the invoices one by one: the AI fills an editable form, and you correct it and approve it
-- Checks the numbers with normal code (not AI):
+- **Inbox:** files copied into the `inbox/` folder (for example by a scanner) are found and read automatically in the background, one at a time. They wait on the Inbox page, which is the home page, until you review them
+- **Manual upload:** upload one or several PDF, PNG or JPG invoices from the Upload page. They are read one after another, and a list shows the status of each file
+- **Review:** the AI fills an editable form next to the invoice image. You correct it and approve it. Approved inbox files move to `inbox/done`
+- **Dismiss, Restore and Retry:** unwanted inbox files can be dismissed (they move to `inbox/dismissed` and can be reviewed and restored later). Files that failed because the AI service was busy can be retried with one click
+- **Checks with normal code (not AI):**
   - ΑΦΜ checksum for issuer and customer
-  - date format
+  - the date exists (for example 31/02 is refused)
   - quantity × price = line net amount
   - lines add up to the net total
   - VAT per line rate matches the VAT total
   - net + VAT = grand total
-- Shows problems in a box above the form
-- Hover or click a field to highlight where the value is on the invoice
-- Approve and save invoices in a SQLite database
-- Duplicate check (same issuer ΑΦΜ and series number), including Greek/Latin look-alike letters such as Α and A
-- List of saved invoices with a link to the invoice image
-- Edit and delete saved invoices (checks run again after every edit)
-- Export all saved invoices to Excel (sheets "Invoices" and "Items")
+- **Problems are shown** in a box above the form, and the fields they belong to get an orange border
+- **Highlights:** hover or click a field to highlight where the value is on the invoice
+- **Saved invoices:** approved invoices are stored in a SQLite database and listed with a link to the invoice image
+- **Duplicate check:** same issuer ΑΦΜ and series number, including Greek/Latin look-alike letters such as Α and A
+- **Edit and delete** saved invoices (the checks run again after every edit)
+- **Export** all saved invoices to Excel (sheets "Invoices" and "Items")
+
+## Pages
+
+| Page | Address | What it is for |
+|---|---|---|
+| Inbox | `/` | Files from the inbox folder: review, retry, dismiss, restore |
+| Saved invoices | `/list` | List, edit, delete, Excel export |
+| Upload | `/upload` | Manual upload of files |
 
 ## Tech
 
@@ -58,7 +66,11 @@ The app only listens on your own computer (`127.0.0.1`), nothing runs after you 
 
 ## Inbox folder
 
-While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG that appears there (for example from a scanner set to save into that folder) is read in the background, one file at a time. Open the **Inbox** page to review each file and approve it; approved files move to `inbox/done`.
+While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG that appears there (for example from a scanner set to save into that folder) is read in the background, one file at a time. Open the **Inbox** page to review each file and approve it.
+
+- Approved files move to `inbox/done`
+- Dismissed files move to `inbox/dismissed`
+- A file with the same name as one already in the inbox list is ignored, so rename it before copying it in again
 
 ## Tests
 
@@ -71,17 +83,17 @@ There are 15 tests for the checks (ΑΦΜ, totals, VAT, dates, look-alike letter
 ## Limitations
 
 - Reads only page 1 of a PDF
-- The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times
+- The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times. Files that still fail can be retried from the Inbox
 - The AI can make mistakes (for example adding VAT lines wrongly). The checks catch most of them, and a person always approves each invoice
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
-- The list of files waiting for review on the main page is only kept in the browser tab; invoices are safe once approved and saved
+- The list of files waiting for review on the Upload page is only kept in the browser tab; invoices are safe once approved and saved
 - The inbox watcher only runs while the app is running
 - Tested with fake invoices only
 - No login and no multiple users; it is a local app for one PC
 
 ## Ideas for next steps
 
-- Dismiss button for duplicate or unwanted inbox files
 - Login and user accounts
 - A packaged installer, so no Python is needed
 - Export in the format of accounting software
+- Automatic backups of the database and images

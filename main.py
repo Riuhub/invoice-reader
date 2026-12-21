@@ -6,7 +6,7 @@ from reader import read_invoice, file_to_image, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice, list_inbox, get_inbox, mark_inbox_done
+from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice, list_inbox, get_inbox, mark_inbox_done, mark_inbox_dismissed, restore_inbox
 import io
 from openpyxl import Workbook
 import threading
@@ -25,6 +25,11 @@ app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
 @app.get("/")
 def home():
+    return FileResponse("static/inbox.html")
+
+
+@app.get("/upload")
+def upload_page():
     return FileResponse("static/index.html")
 
 @app.get("/list")
@@ -170,7 +175,52 @@ def inbox_page():
 @app.get("/inbox/{inbox_id}")
 def inbox_item(inbox_id: int):
     row = get_inbox(inbox_id)
-    if row is None or row["status"] != "to_review":
+    if row is None or row["status"] not in ("to_review", "dismissed"):
         raise HTTPException(status_code=404, detail="This inbox file is not ready for review")
     result = json.loads(row["result"])
     return {"invoice": result["invoice"], "problems": result["problems"], "image": row["image"]}
+
+@app.post("/inbox/{inbox_id}/dismiss")
+def dismiss_inbox_file(inbox_id: int):
+    row = get_inbox(inbox_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="File not found.")
+    if row["status"] not in ("to_review", "failed"):
+        raise HTTPException(status_code=409, detail="This file cannot be dismissed now.")
+
+    new_name = str(inbox_id) + "_" + row["filename"]
+    os.makedirs("inbox/dismissed", exist_ok=True)
+    source = os.path.join("inbox", row["filename"])
+    if os.path.exists(source):
+        shutil.move(source, os.path.join("inbox", "dismissed", new_name))
+    mark_inbox_dismissed(inbox_id, new_name)
+    return {"ok": True}
+
+@app.post("/inbox/{inbox_id}/restore")
+def restore_inbox_file(inbox_id: int):
+    row = get_inbox(inbox_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="File not found.")
+    if row["status"] != "dismissed":
+        raise HTTPException(status_code=409, detail="This file is not dismissed.")
+
+    source = os.path.join("inbox", "dismissed", row["filename"])
+    if not os.path.exists(source):
+        raise HTTPException(status_code=404, detail="The file is missing from the dismissed folder.")
+    shutil.move(source, os.path.join("inbox", row["filename"]))
+    restore_inbox(inbox_id)
+    return {"ok": True}
+
+
+@app.post("/inbox/{inbox_id}/retry")
+def retry_inbox_file(inbox_id: int):
+    row = get_inbox(inbox_id)
+    if row is None:
+        raise HTTPException(status_code=404, detail="File not found.")
+    if row["status"] != "failed":
+        raise HTTPException(status_code=409, detail="Only failed files can be retried.")
+    if not os.path.exists(os.path.join("inbox", row["filename"])):
+        raise HTTPException(status_code=404, detail="The file is no longer in the inbox folder.")
+
+    restore_inbox(inbox_id)
+    return {"ok": True}
