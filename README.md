@@ -26,6 +26,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 - **Search:** find dismissed files by file name, and filter saved invoices by number, issuer or customer and by date range
 - **Edit and delete** saved invoices (the checks run again after every edit)
 - **Export** saved invoices to Excel (sheets "Invoices" and "Items"): all of them, or only the ones the search and date filter show
+- **Backup:** on every start the database is copied to `backups/` and the last 10 copies are kept (invoice images are not included). To restore, stop the app and copy a backup over `invoices.db`
 
 ## Pages
 
@@ -79,7 +80,7 @@ While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG tha
 pytest
 ```
 
-There are 20 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice and the filtered Excel export.
+There are 22 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice, the filtered Excel export and the database backup.
 
 ## Limitations
 
@@ -97,4 +98,3 @@ There are 20 tests: the checks, an empty AI answer, multi-page PDFs, duplicates 
 - Login and user accounts
 - A packaged installer, so no Python is needed
 - Export in the format of accounting software
-- Automatic backups of the database and images

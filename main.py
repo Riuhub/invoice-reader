@@ -14,8 +14,10 @@ from watcher import watch_inbox
 from worker import work_inbox
 import json
 import shutil
+from backup import backup_database
 
 app = FastAPI()
+backup_database()
 create_tables()
 os.makedirs("inbox/done", exist_ok=True)
 threading.Thread(target=watch_inbox, daemon=True).start()

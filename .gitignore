@@ -5,3 +5,4 @@ inbox/
 uploads/
 .pytest_cache/
 gemini_key.txt
+backups/
