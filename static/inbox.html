@@ -72,10 +72,20 @@
             margin: 0 0 16px;
         }
 
-        h2 {
-            font-size: 17px;
-            margin: 32px 0 0;
-            color: #4b5563;
+        .tab {
+            background: none;
+            border: none;
+            border-bottom: 3px solid transparent;
+            padding: 8px 16px;
+            font-size: 15px;
+            color: #6b7280;
+            cursor: pointer;
+        }
+
+        .tab.active {
+            border-bottom-color: #2563eb;
+            color: #1f2937;
+            font-weight: bold;
         }
 
         a {
@@ -149,7 +159,18 @@
             background: #d1d5db;
         }
 
-        #empty {
+        #search {
+            display: block;
+            margin-top: 12px;
+            padding: 8px 12px;
+            width: 300px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+        }
+
+        #empty,
+        #emptyDismissed {
             color: #6b7280;
         }
     </style>
@@ -165,19 +186,25 @@
 
     <div class="page">
         <h1>Inbox</h1>
-        <p id="empty"></p>
 
-        <table id="table">
-            <tr>
-                <th>ID</th>
-                <th>File</th>
-                <th>Status</th>
-                <th></th>
-            </tr>
-        </table>
+        <button id="tabInbox" class="tab active" onclick="showTab('inbox')"></button>
+        <button id="tabDismissed" class="tab" onclick="showTab('dismissed')"></button>
 
-        <div id="dismissedBox">
-            <h2>Dismissed</h2>
+        <div id="inboxBox">
+            <p id="empty"></p>
+            <table id="table">
+                <tr>
+                    <th>ID</th>
+                    <th>File</th>
+                    <th>Status</th>
+                    <th></th>
+                </tr>
+            </table>
+        </div>
+
+        <div id="dismissedBox" style="display: none">
+            <input id="search" type="text" placeholder="Search file name..." oninput="load()">
+            <p id="emptyDismissed"></p>
             <table id="dismissedTable">
                 <tr>
                     <th>ID</th>
@@ -196,6 +223,14 @@
             failed: "Failed"
         };
 
+        function showTab(name) {
+            const dismissed = name === "dismissed";
+            document.getElementById("inboxBox").style.display = dismissed ? "none" : "block";
+            document.getElementById("dismissedBox").style.display = dismissed ? "block" : "none";
+            document.getElementById("tabInbox").classList.toggle("active", !dismissed);
+            document.getElementById("tabDismissed").classList.toggle("active", dismissed);
+        }
+
         async function load() {
             const response = await fetch("/inbox/files");
             const files = await response.json();
@@ -213,7 +248,11 @@
             }
 
             document.getElementById("empty").textContent = active.length === 0 ? "The inbox is empty." : "";
-            document.getElementById("dismissedBox").style.display = dismissed.length === 0 ? "none" : "block";
+            const text = document.getElementById("search").value.toLowerCase();
+            const found = dismissed.filter(f => f.filename.toLowerCase().includes(text));
+            document.getElementById("emptyDismissed").textContent = found.length === 0 ? "No dismissed files found." : "";
+            document.getElementById("tabInbox").textContent = "Inbox (" + active.length + ")";
+            document.getElementById("tabDismissed").textContent = "Dismissed (" + dismissed.length + ")";
             const count = active.filter(f => f.status === "to_review").length;
             document.getElementById("badge").textContent = count > 0 ? count : "";
 
@@ -266,7 +305,7 @@
                 }
             }
 
-            for (const file of dismissed) {
+            for (const file of found) {
                 const row = dismissedTable.insertRow();
                 row.insertCell().textContent = file.id;
                 row.insertCell().textContent = file.filename;

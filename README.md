@@ -23,6 +23,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 - **Highlights:** hover or click a field to highlight where the value is on the invoice (line items are highlighted as a whole row)
 - **Saved invoices:** approved invoices are stored in a SQLite database and listed with a link to the invoice image
 - **Duplicate check:** same issuer ΑΦΜ (or issuer name, if there is no ΑΦΜ) and series number, including Greek/Latin look-alike letters such as Α and A
+- **Search:** find dismissed files by file name, and filter saved invoices by number, issuer or customer and by date range
 - **Edit and delete** saved invoices (the checks run again after every edit)
 - **Export** all saved invoices to Excel (sheets "Invoices" and "Items")
 
@@ -30,8 +31,8 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 | Page | Address | What it is for |
 |---|---|---|
-| Inbox | `/` | Files from the inbox folder: review, retry, dismiss, restore |
-| Saved invoices | `/list` | List, edit, delete, Excel export |
+| Inbox | `/` | Tabs for waiting files (review, retry, dismiss) and dismissed files (search, restore) |
+| Saved invoices | `/list` | List, search, filter by date, edit, delete, Excel export |
 | Upload | `/upload` | Manual upload of files |
 
 ## Tech
