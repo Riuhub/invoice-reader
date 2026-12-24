@@ -20,9 +20,9 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
   - VAT per line rate matches the VAT total
   - net + VAT = grand total
 - **Problems are shown** in a box above the form, and the fields they belong to get an orange border
-- **Highlights:** hover or click a field to highlight where the value is on the invoice
+- **Highlights:** hover or click a field to highlight where the value is on the invoice (line items are highlighted as a whole row)
 - **Saved invoices:** approved invoices are stored in a SQLite database and listed with a link to the invoice image
-- **Duplicate check:** same issuer ΑΦΜ and series number, including Greek/Latin look-alike letters such as Α and A
+- **Duplicate check:** same issuer ΑΦΜ (or issuer name, if there is no ΑΦΜ) and series number, including Greek/Latin look-alike letters such as Α and A
 - **Edit and delete** saved invoices (the checks run again after every edit)
 - **Export** all saved invoices to Excel (sheets "Invoices" and "Items")
 
@@ -78,11 +78,11 @@ While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG tha
 pytest
 ```
 
-There are 15 tests for the checks (ΑΦΜ, totals, VAT, dates, look-alike letters).
+There are 19 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ and editing a saved invoice.
 
 ## Limitations
 
-- Reads only page 1 of a PDF
+- Reads up to 5 pages of a PDF
 - The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times. Files that still fail can be retried from the Inbox
 - The AI can make mistakes (for example adding VAT lines wrongly). The checks catch most of them, and a person always approves each invoice
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess

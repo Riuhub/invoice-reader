@@ -91,14 +91,21 @@ LOOKALIKES = str.maketrans("ΑΒΕΖΗΙΚΜΝΟΡΤΥΧ", "ABEZHIKMNOPTYX")
 def clean_series(text):
     return (text or "").translate(LOOKALIKES).upper().strip()
 
-def find_duplicate(issuer_afm, series_number, ignore_id=None):
-    if series_number is None:
+def find_duplicate(issuer_afm, issuer_name, series_number, ignore_id=None):
+    if not series_number:
         return None
     conn = connect()
-    rows = conn.execute(
-        "SELECT id, series_number FROM invoices WHERE issuer_afm = ?",
-        (issuer_afm,),
-    ).fetchall()
+    if issuer_afm:
+        rows = conn.execute(
+            "SELECT id, series_number FROM invoices WHERE issuer_afm = ?",
+            (issuer_afm,),
+        ).fetchall()
+    else:
+        # no ΑΦΜ: compare the issuer name instead
+        rows = conn.execute(
+            "SELECT id, series_number FROM invoices WHERE (issuer_afm IS NULL OR issuer_afm = '') AND issuer_name IS ?",
+            (issuer_name,),
+        ).fetchall()
     conn.close()
     for row in rows:
         if row["id"] == ignore_id:

@@ -38,6 +38,7 @@ PROMPT = """You read Greek invoices (τιμολόγια).
 Extract the fields from the document.
 
 Rules:
+   -The image can show several pages of ONE invoice, one under the other. Read all of them and include every line item.
    -Copy the numbers exactly as printed. Do NOT recalculate or fix them.
    -Write amounts as plain numbers with a dot, for example 1234.56.
    -Write the date as DD/MM/YYYY.
@@ -47,20 +48,38 @@ Rules:
    -document_type is the title of the document, for example "ΤΙΜΟΛΟΓΙΟ ΠΑΡΟΧΗΣ ΥΠΗΡΕΣΙΩΝ"
    -if something is not on the document, use null. Never guess.
    -Also fill "boxes". For every field you filled in, add one entry.
-   "field" is the field name, and for line items it is items.0.description,
-   items.0.quantity, items.0.unit_price, items.0.vat_rate, items.0.net_amount,
-   then items.1.description and so on. "box" is [ymin, xmin, ymax, xmax],
+   "field" is the field name. "box" is [ymin, xmin, ymax, xmax],
    a rectangle around the printed value, as whole numbers from 0 to 1000.
    (0,0) is the top-left corner of the image, (1000,1000) the bottom-right.
+   -For line items add ONE box per line, around the whole row, with field
+   items.0, items.1 and so on. Do this for EVERY line, up to the last one.
 """
 
 
+MAX_PAGES = 5
+
+
+def pdf_to_png(path):
+    """Put the pages of a PDF one under the other and return one PNG."""
+    doc = pymupdf.open(path)
+    pages = [doc[i] for i in range(min(len(doc), MAX_PAGES))]
+    width = max(page.rect.width for page in pages)
+    height = sum(page.rect.height for page in pages)
+
+    tall = pymupdf.open()
+    sheet = tall.new_page(width=width, height=height)
+    top = 0
+    for page in pages:
+        area = pymupdf.Rect(0, top, page.rect.width, top + page.rect.height)
+        sheet.insert_image(area, pixmap=page.get_pixmap(dpi=150))
+        top = top + page.rect.height
+
+    return sheet.get_pixmap(dpi=150).tobytes("png")
+
 def file_to_image(path):
-    """Return (image bytes, mime type). PDFs are turned into a PNG of page 1."""
+    """Return (image bytes, mime type). PDF pages are joined into one tall PNG."""
     if path.lower().endswith(".pdf"):
-        doc = pymupdf.open(path)
-        pix = doc[0].get_pixmap(dpi=150)
-        return pix.tobytes("png"), "image/png"
+        return pdf_to_png(path), "image/png"
     if path.lower().endswith((".jpg", ".jpeg")):
         return open(path, "rb").read(), "image/jpeg"
     if path.lower().endswith(".png"):
@@ -85,6 +104,8 @@ def read_invoice(path):
                     thinking_config = types.ThinkingConfig(thinking_level="low"),
                 ),
             )
+            if response.parsed is None:
+                raise ValueError("The AI returned no data")
             return response.parsed
         except Exception as error:
             print("Try", attempt + 1, "failed:", error)

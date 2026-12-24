@@ -204,6 +204,12 @@
             border-radius: 10px;
             box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
             background: white;
+            max-height: calc(100vh - 24px);
+            overflow-y: auto;
+        }
+
+        #page {
+            position: relative;
         }
 
         #preview {
@@ -301,8 +307,10 @@
 
         <div id="layout">
             <div id="imagebox">
-                <img id="preview">
-                <div id="highlight"></div>
+                <div id="page">
+                    <img id="preview">
+                    <div id="highlight"></div>
+                </div>
             </div>
             <div id="result"></div>
         </div>
@@ -515,7 +523,8 @@
         }
 
         function showHighlight(name) {
-            const box = boxes[name];
+            const row = name.split(".").slice(0, 2).join(".");  // items.5.quantity -> items.5
+            const box = boxes[name] || boxes[row];
             if (!box) {
                 return;
             }
@@ -526,6 +535,7 @@
             highlight.style.width = ((xmax - xmin) / 10) + "%";
             highlight.style.height = ((ymax - ymin) / 10) + "%";
             highlight.style.display = "block";
+            highlight.scrollIntoView({block: "nearest"});
         }
 
         async function approve(button) {

@@ -93,7 +93,7 @@ def move_to_done(inbox_id):
 
 @app.post("/approve")
 def approve(invoice: SavedInvoice):
-    existing_id = find_duplicate(invoice.issuer_afm, invoice.series_number)
+    existing_id = find_duplicate(invoice.issuer_afm, invoice.issuer_name, invoice.series_number)
     if existing_id is not None:
         raise HTTPException(status_code=409, detail="This invoice is already saved as invoice #" + str(existing_id))
 
@@ -153,7 +153,7 @@ def one_invoice(invoice_id: int):
 
 @app.put("/invoices/{invoice_id}")
 def change_invoice(invoice_id: int, invoice: SavedInvoice):
-    existing_id = find_duplicate(invoice.issuer_afm, invoice.series_number, invoice_id)
+    existing_id = find_duplicate(invoice.issuer_afm, invoice.issuer_name, invoice.series_number, invoice_id)
     if existing_id is not None:
         raise HTTPException(status_code=409, detail="This invoice is already saved as invoice #" + str(existing_id))
 
