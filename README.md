@@ -25,14 +25,14 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 - **Duplicate check:** same issuer ΑΦΜ (or issuer name, if there is no ΑΦΜ) and series number, including Greek/Latin look-alike letters such as Α and A
 - **Search:** find dismissed files by file name, and filter saved invoices by number, issuer or customer and by date range
 - **Edit and delete** saved invoices (the checks run again after every edit)
-- **Export** all saved invoices to Excel (sheets "Invoices" and "Items")
+- **Export** saved invoices to Excel (sheets "Invoices" and "Items"): all of them, or only the ones the search and date filter show
 
 ## Pages
 
 | Page | Address | What it is for |
 |---|---|---|
 | Inbox | `/` | Tabs for waiting files (review, retry, dismiss) and dismissed files (search, restore) |
-| Saved invoices | `/list` | List, search, filter by date, edit, delete, Excel export |
+| Saved invoices | `/list` | List, search, filter by date, edit, delete, Excel export of the filtered invoices |
 | Upload | `/upload` | Manual upload of files |
 
 ## Tech
@@ -79,7 +79,7 @@ While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG tha
 pytest
 ```
 
-There are 19 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ and editing a saved invoice.
+There are 20 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice and the filtered Excel export.
 
 ## Limitations
 

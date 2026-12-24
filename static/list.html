@@ -195,7 +195,7 @@
 
     <div class="page">
         <h1>Saved invoices</h1>
-        <a class="btn" href="/export">Download Excel</a>
+        <a id="download" class="btn" href="/export">Download Excel</a>
         <div class="filters">
             <input id="search" type="text" placeholder="Search number, issuer, customer..." oninput="filterRows()">
             <label>From <input id="from" type="date" onchange="filterRows()"></label>
@@ -251,7 +251,7 @@
             const from = document.getElementById("from").value;
             const to = document.getElementById("to").value;
             const rows = Array.from(document.getElementById("table").rows).slice(1);
-            let shown = 0;
+            const ids = [];
 
             for (const row of rows) {
                 const date = row.dataset.date;
@@ -264,13 +264,23 @@
                 }
                 row.style.display = match ? "" : "none";
                 if (match) {
-                    shown++;
+                    ids.push(row.cells[0].textContent);
                 }
             }
 
             const message = rows.length === 0 ? "No invoices saved yet." : "No invoices found.";
-            document.getElementById("empty").textContent = shown === 0 ? message : "";
+            document.getElementById("empty").textContent = ids.length === 0 ? message : "";
+
+            const download = document.getElementById("download");
+            if (ids.length === rows.length) {
+                download.href = "/export";
+                download.textContent = "Download Excel";
+            } else {
+                download.href = "/export?ids=" + ids.join(",");
+                download.textContent = "Download Excel (" + ids.length + ")";
+            }
         }
+
 
         function clearFilters() {
             document.getElementById("search").value = "";

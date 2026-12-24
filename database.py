@@ -117,10 +117,10 @@ def find_duplicate(issuer_afm, issuer_name, series_number, ignore_id=None):
 def list_items():
     conn = connect()
     rows = conn.execute(
-        """SELECT invoices.series_number, items.description, items.quantity,
-                  items.unit_price, items.vat_rate, items.net_amount
-           FROM items JOIN invoices ON items.invoice_id = invoices.id
-           ORDER BY invoices.id DESC, items.id"""
+        """SELECT invoices.id AS invoice_id, invoices.series_number, items.description, items.quantity,
+        items.unit_price, items.vat_rate, items.net_amount
+        FROM items JOIN invoices ON items.invoice_id = invoices.id
+        ORDER BY invoices.id DESC, items.id"""
     ).fetchall()
     conn.close()
     return [dict(row) for row in rows]

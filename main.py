@@ -109,14 +109,20 @@ def invoices():
 
 
 @app.get("/export")
-def export():
+def export(ids: str | None = None):
+    invoices = list_invoices()
+    items = list_items()
+    if ids is not None:  # only the invoices the page is showing
+        wanted = ids.split(",")
+        invoices = [inv for inv in invoices if str(inv["id"]) in wanted]
+        items = [item for item in items if str(item["invoice_id"]) in wanted]
     workbook = Workbook()
 
     sheet = workbook.active
     sheet.title = "Invoices"
     sheet.append(["ID", "Status", "Number", "Date", "Issuer", "Issuer ΑΦΜ",
                   "Customer", "Customer ΑΦΜ", "Net", "VAT", "Total", "Problems"])
-    for inv in list_invoices():
+    for inv in invoices:
         sheet.append([inv["id"], inv["status"], inv["series_number"], inv["issue_date"],
                       inv["issuer_name"], inv["issuer_afm"], inv["customer_name"],
                       inv["customer_afm"], inv["net_total"], inv["vat_total"],
@@ -124,7 +130,7 @@ def export():
 
     items_sheet = workbook.create_sheet("Items")
     items_sheet.append(["Invoice number", "Description", "Quantity", "Unit price", "VAT %", "Net"])
-    for item in list_items():
+    for item in items:
         items_sheet.append([item["series_number"], item["description"], item["quantity"],
                             item["unit_price"], item["vat_rate"], item["net_amount"]])
 
