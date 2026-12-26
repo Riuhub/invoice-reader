@@ -25,6 +25,10 @@ threading.Thread(target=work_inbox, daemon=True).start()
 os.makedirs("uploads", exist_ok=True)
 app.mount("/uploads", StaticFiles(directory="uploads"), name="uploads")
 
+@app.get("/lang.js")
+def language_file():
+    return FileResponse("static/lang.js", media_type="text/javascript")
+
 @app.get("/")
 def home():
     return FileResponse("static/inbox.html")

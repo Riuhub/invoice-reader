@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Inbox</title>
+    <title data-t="inbox">Inbox</title>
     <style>
         * {
             box-sizing: border-box;
@@ -169,6 +169,17 @@
             font-size: 14px;
         }
 
+
+        .lang {
+            margin-left: auto;
+            background: none;
+            color: white;
+            border: 1px solid #cbd8ea;
+            border-radius: 6px;
+            padding: 5px 12px;
+            cursor: pointer;
+        }
+
         #empty,
         #emptyDismissed {
             color: #6b7280;
@@ -178,14 +189,15 @@
 
 <body>
     <div class="nav">
-        <span class="logo">Invoice Reader</span>
-        <a href="/" class="active">Inbox <span id="badge" class="badge"></span></a>
-        <a href="/list">Saved invoices</a>
-        <a href="/upload">Upload</a>
+        <span class="logo" data-t="app_name"></span>
+        <a href="/" class="active"><span data-t="inbox"></span> <span id="badge" class="badge"></span></a>
+        <a href="/list" data-t="saved"></a>
+        <a href="/upload" data-t="upload"></a>
+        <button id="langButton" class="lang" onclick="toggleLang()"></button>
     </div>
 
     <div class="page">
-        <h1>Inbox</h1>
+        <h1 data-t="inbox"></h1>
 
         <button id="tabInbox" class="tab active" onclick="showTab('inbox')"></button>
         <button id="tabDismissed" class="tab" onclick="showTab('dismissed')"></button>
@@ -195,34 +207,28 @@
             <table id="table">
                 <tr>
                     <th>ID</th>
-                    <th>File</th>
-                    <th>Status</th>
+                    <th data-t="file"></th>
+                    <th data-t="status"></th>
                     <th></th>
                 </tr>
             </table>
         </div>
 
         <div id="dismissedBox" style="display: none">
-            <input id="search" type="text" placeholder="Search file name..." oninput="load()">
+            <input id="search" type="text" data-placeholder="search_file" oninput="load()">
             <p id="emptyDismissed"></p>
             <table id="dismissedTable">
                 <tr>
                     <th>ID</th>
-                    <th>File</th>
+                    <th data-t="file"></th>
                     <th></th>
                 </tr>
             </table>
         </div>
     </div>
 
+    <script src="/lang.js"></script>
     <script>
-        const labels = {
-            waiting: "Waiting",
-            reading: "Reading...",
-            to_review: "To review",
-            failed: "Failed"
-        };
-
         function showTab(name) {
             const dismissed = name === "dismissed";
             document.getElementById("inboxBox").style.display = dismissed ? "none" : "block";
@@ -247,12 +253,12 @@
                 dismissedTable.deleteRow(1);
             }
 
-            document.getElementById("empty").textContent = active.length === 0 ? "The inbox is empty." : "";
+            document.getElementById("empty").textContent = active.length === 0 ? t("inbox_empty") : "";
             const text = document.getElementById("search").value.toLowerCase();
             const found = dismissed.filter(f => f.filename.toLowerCase().includes(text));
-            document.getElementById("emptyDismissed").textContent = found.length === 0 ? "No dismissed files found." : "";
-            document.getElementById("tabInbox").textContent = "Inbox (" + active.length + ")";
-            document.getElementById("tabDismissed").textContent = "Dismissed (" + dismissed.length + ")";
+            document.getElementById("emptyDismissed").textContent = found.length === 0 ? t("no_dismissed") : "";
+            document.getElementById("tabInbox").textContent = t("inbox") + " (" + active.length + ")";
+            document.getElementById("tabDismissed").textContent = t("dismissed") + " (" + dismissed.length + ")";
             const count = active.filter(f => f.status === "to_review").length;
             document.getElementById("badge").textContent = count > 0 ? count : "";
 
@@ -263,9 +269,9 @@
 
                 const status = document.createElement("span");
                 status.className = "status " + file.status;
-                status.textContent = labels[file.status] || file.status;
+                status.textContent = t(file.status);
                 if (file.status === "failed") {
-                    status.textContent = "Failed: " + file.error;
+                    status.textContent = t("failed") + ": " + t(file.error);
                 }
                 row.insertCell().appendChild(status);
 
@@ -273,18 +279,18 @@
                 if (file.status === "to_review") {
                     const a = document.createElement("a");
                     a.href = "/upload?inbox=" + file.id;
-                    a.textContent = "Review";
+                    a.textContent = t("review");
                     action.appendChild(a);
                 }
                 if (file.status === "failed") {
                     const retry = document.createElement("button");
-                    retry.textContent = "Retry";
+                    retry.textContent = t("retry");
                     retry.className = "small";
                     retry.onclick = async () => {
                         const response = await fetch("/inbox/" + file.id + "/retry", {method: "POST"});
                         if (!response.ok) {
                             const data = await response.json();
-                            alert(data.detail);
+                            alert(t(data.detail));
                         }
                         load();
                     };
@@ -292,10 +298,10 @@
                 }
                 if (file.status === "to_review" || file.status === "failed") {
                     const button = document.createElement("button");
-                    button.textContent = "Dismiss";
+                    button.textContent = t("dismiss");
                     button.className = "small";
                     button.onclick = async () => {
-                        if (!confirm("Dismiss " + file.filename + "?")) {
+                        if (!confirm(t("dismiss_question") + " " + file.filename)) {
                             return;
                         }
                         await fetch("/inbox/" + file.id + "/dismiss", {method: "POST"});
@@ -313,16 +319,16 @@
                 const action = row.insertCell();
                 const a = document.createElement("a");
                 a.href = "/upload?inbox=" + file.id + "&dismissed=1";
-                a.textContent = "Review";
+                a.textContent = t("review");
                 action.appendChild(a);
                 const button = document.createElement("button");
-                button.textContent = "Restore";
+                button.textContent = t("restore");
                 button.className = "small";
                 button.onclick = async () => {
                     const response = await fetch("/inbox/" + file.id + "/restore", {method: "POST"});
                     if (!response.ok) {
                         const data = await response.json();
-                        alert(data.detail);
+                        alert(t(data.detail));
                     }
                     load();
                 };

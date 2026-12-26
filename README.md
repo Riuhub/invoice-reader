@@ -26,6 +26,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 - **Search:** find dismissed files by file name, and filter saved invoices by number, issuer or customer and by date range
 - **Edit and delete** saved invoices (the checks run again after every edit)
 - **Export** saved invoices to Excel (sheets "Invoices" and "Items"): all of them, or only the ones the search and date filter show
+- **Two languages:** the interface is in Greek by default, with a button to switch to English. Invoice data stays as written on the invoice
 - **Backup:** on every start the database is copied to `backups/` and the last 10 copies are kept (invoice images are not included). To restore, stop the app and copy a backup over `invoices.db`
 
 ## Pages
@@ -90,6 +91,7 @@ There are 22 tests: the checks, an empty AI answer, multi-page PDFs, duplicates 
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
 - The list of files waiting for review on the Upload page is only kept in the browser tab; invoices are safe once approved and saved
 - The inbox watcher only runs while the app is running
+- The Excel column titles are in English
 - Tested with fake invoices only
 - No login and no multiple users; it is a local app for one PC
 

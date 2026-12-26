@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Saved invoices</title>
+    <title data-t="saved">Saved invoices</title>
     <style>
         * {
             box-sizing: border-box;
@@ -179,6 +179,16 @@
             cursor: pointer;
         }
 
+        .lang {
+            margin-left: auto;
+            background: none;
+            color: white;
+            border: 1px solid #cbd8ea;
+            border-radius: 6px;
+            padding: 5px 12px;
+            cursor: pointer;
+        }
+
         #empty {
             color: #6b7280;
         }
@@ -187,41 +197,43 @@
 
 <body>
     <div class="nav">
-        <span class="logo">Invoice Reader</span>
-        <a href="/">Inbox <span id="badge" class="badge"></span></a>
-        <a href="/list" class="active">Saved invoices</a>
-        <a href="/upload">Upload</a>
+        <span class="logo" data-t="app_name"></span>
+        <a href="/"><span data-t="inbox"></span> <span id="badge" class="badge"></span></a>
+        <a href="/list" class="active" data-t="saved"></a>
+        <a href="/upload" data-t="upload"></a>
+        <button id="langButton" class="lang" onclick="toggleLang()"></button>
     </div>
 
     <div class="page">
-        <h1>Saved invoices</h1>
-        <a id="download" class="btn" href="/export">Download Excel</a>
+        <h1 data-t="saved"></h1>
+        <a id="download" class="btn" href="/export" data-t="download_excel"></a>
         <div class="filters">
-            <input id="search" type="text" placeholder="Search number, issuer, customer..." oninput="filterRows()">
-            <label>From <input id="from" type="date" onchange="filterRows()"></label>
-            <label>To <input id="to" type="date" onchange="filterRows()"></label>
-            <button onclick="clearFilters()">Clear</button>
+            <input id="search" type="text" data-placeholder="search_invoices" oninput="filterRows()">
+            <label><span data-t="from"></span> <input id="from" type="date" onchange="filterRows()"></label>
+            <label><span data-t="to"></span> <input id="to" type="date" onchange="filterRows()"></label>
+            <button onclick="clearFilters()" data-t="clear"></button>
         </div>
         <p id="empty"></p>
 
         <table id="table">
             <tr>
                 <th>ID</th>
-                <th>Status</th>
-                <th>Number</th>
-                <th>Date</th>
-                <th>Issuer</th>
-                <th>Customer</th>
-                <th class="num">Net</th>
-                <th class="num">VAT</th>
-                <th class="num">Total</th>
-                <th>Problems</th>
-                <th>Invoice</th>
+                <th data-t="status"></th>
+                <th data-t="number"></th>
+                <th data-t="date"></th>
+                <th data-t="issuer"></th>
+                <th data-t="customer"></th>
+                <th class="num" data-t="net"></th>
+                <th class="num" data-t="vat"></th>
+                <th class="num" data-t="total"></th>
+                <th data-t="problems"></th>
+                <th data-t="invoice"></th>
                 <th></th>
             </tr>
         </table>
     </div>
 
+    <script src="/lang.js"></script>
     <script>
         async function updateBadge() {
             try {
@@ -233,6 +245,7 @@
             }
         }
 
+        // lower case and without accents, so "αθηνα" also finds "Αθήνα"
         function simple(text) {
             return text.toLowerCase().normalize("NFD").replace(/\p{M}/gu, "").replaceAll("ς", "σ");
         }
@@ -268,19 +281,18 @@
                 }
             }
 
-            const message = rows.length === 0 ? "No invoices saved yet." : "No invoices found.";
+            const message = rows.length === 0 ? t("no_invoices") : t("none_found");
             document.getElementById("empty").textContent = ids.length === 0 ? message : "";
 
             const download = document.getElementById("download");
             if (ids.length === rows.length) {
                 download.href = "/export";
-                download.textContent = "Download Excel";
+                download.textContent = t("download_excel");
             } else {
                 download.href = "/export?ids=" + ids.join(",");
-                download.textContent = "Download Excel (" + ids.length + ")";
+                download.textContent = t("download_excel") + " (" + ids.length + ")";
             }
         }
-
 
         function clearFilters() {
             document.getElementById("search").value = "";
@@ -299,7 +311,7 @@
                 row.dataset.search = simple([inv.series_number, inv.issuer_name, inv.customer_name].join(" "));
                 row.dataset.date = isoDate(inv.issue_date);
 
-                const values = [inv.id, inv.status, inv.series_number, inv.issue_date,
+                const values = [inv.id, t(inv.status), inv.series_number, inv.issue_date,
                 inv.issuer_name, inv.customer_name, inv.net_total, inv.vat_total, inv.grand_total];
                 for (let i = 0; i < values.length; i++) {
                     const cell = document.createElement("td");
@@ -314,7 +326,7 @@
 
                 const problems = document.createElement("td");
                 if (inv.problems) {
-                    problems.textContent = inv.problems;
+                    problems.textContent = inv.problems.split(" | ").map(translateProblem).join(" | ");
                     problems.className = "bad";
                 } else {
                     problems.textContent = "OK";
@@ -326,20 +338,20 @@
                 const a = document.createElement("a");
                 a.href = inv.image;
                 a.target = "_blank";
-                a.textContent = "View";
+                a.textContent = t("view");
                 link.appendChild(a);
                 row.appendChild(link);
                 const actions = document.createElement("td");
                 actions.className = "actions";
                 const edit = document.createElement("a");
                 edit.href = "/upload?edit=" + inv.id;
-                edit.textContent = "Edit";
+                edit.textContent = t("edit");
                 actions.appendChild(edit);
                 actions.appendChild(document.createTextNode(" "));
                 const button = document.createElement("button");
-                button.textContent = "Delete";
+                button.textContent = t("delete");
                 button.onclick = async () => {
-                    if (!confirm("Delete invoice " + inv.series_number + "?")) {
+                    if (!confirm(t("delete_question") + " " + inv.series_number)) {
                         return;
                     }
                     const response = await fetch("/invoices/" + inv.id, {method: "DELETE"});

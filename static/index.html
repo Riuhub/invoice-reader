@@ -3,7 +3,7 @@
 
 <head>
     <meta charset="utf-8">
-    <title>Invoice Reader</title>
+    <title data-t="app_name">Invoice Reader</title>
     <style>
         * {
             box-sizing: border-box;
@@ -93,6 +93,17 @@
         button:disabled {
             background: #9ca3af;
             cursor: not-allowed;
+        }
+
+        .nav .lang {
+            margin-left: auto;
+            background: none;
+            color: white;
+            border: 1px solid #cbd8ea;
+            border-radius: 6px;
+            padding: 5px 12px;
+            font-size: 13px;
+            cursor: pointer;
         }
 
         .card {
@@ -287,20 +298,21 @@
 
 <body>
     <div class="nav">
-        <span class="logo">Invoice Reader</span>
-        <a href="/" id="navInbox">Inbox <span id="badge" class="badge"></span></a>
-        <a href="/list" id="navList">Saved invoices</a>
-        <a href="/upload" id="navUpload" class="active">Upload</a>
+        <span class="logo" data-t="app_name"></span>
+        <a href="/" id="navInbox"><span data-t="inbox"></span> <span id="badge" class="badge"></span></a>
+        <a href="/list" id="navList" data-t="saved"></a>
+        <a href="/upload" id="navUpload" class="active" data-t="upload"></a>
+        <button id="langButton" class="lang" onclick="toggleLang()"></button>
     </div>
 
     <div class="page">
-        <h1 id="title">Upload invoices</h1>
+        <h1 id="title" data-t="upload_title"></h1>
 
         <div class="card" id="uploadCard">
             <input type="file" id="file" multiple accept=".pdf,.png,.jpg,.jpeg">
-            <button onclick="upload()">Read invoices</button>
-            <button onclick="clearQueue()" style="background:#e5e7eb;color:#374151">Clear list</button>
-            <p class="note">Use only fake invoices.</p>
+            <button onclick="upload()" data-t="read_button"></button>
+            <button onclick="clearQueue()" style="background:#e5e7eb;color:#374151" data-t="clear_list"></button>
+            <p class="note" data-t="fake_only"></p>
             <div id="queue"></div>
         </div>
         <p id="status"></p>
@@ -316,19 +328,10 @@
         </div>
     </div>
 
+    <script src="/lang.js"></script>
     <script>
-        const fields = [
-            ["document_type", "Document type"],
-            ["series_number", "Series / number"],
-            ["issue_date", "Date"],
-            ["issuer_name", "Issuer name"],
-            ["issuer_afm", "Issuer ΑΦΜ"],
-            ["customer_name", "Customer name"],
-            ["customer_afm", "Customer ΑΦΜ"],
-            ["net_total", "Net total"],
-            ["vat_total", "VAT total"],
-            ["grand_total", "Grand total"]
-        ];
+        const fields = ["document_type", "series_number", "issue_date", "issuer_name", "issuer_afm",
+            "customer_name", "customer_afm", "net_total", "vat_total", "grand_total"];
 
         let boxes = {};
         let currentImage = "";
@@ -353,7 +356,7 @@
             const status = document.getElementById("status");
             const files = document.getElementById("file").files;
             if (files.length === 0) {
-                status.textContent = "Choose at least one file first.";
+                status.textContent = t("choose_file");
                 return;
             }
             status.textContent = "";
@@ -422,28 +425,28 @@
                 const state = document.createElement("span");
                 state.className = "state";
                 if (item.state === "waiting") {
-                    state.textContent = "Waiting";
+                    state.textContent = t("waiting");
                 } else if (item.state === "reading") {
-                    state.textContent = "Reading...";
+                    state.textContent = t("reading");
                 } else if (item.state === "ready") {
                     state.textContent = item.problems.length === 0
-                        ? "Ready, no problems"
-                        : "Ready, " + item.problems.length + " problem(s) to check";
+                        ? t("ready_ok")
+                        : t("ready") + ", " + item.problems.length + " " + t("to_check");
                 } else if (item.state === "saved") {
-                    state.textContent = "Saved";
+                    state.textContent = t("saved_state");
                 } else {
-                    state.textContent = "Failed: " + item.error;
+                    state.textContent = t("failed") + ": " + t(item.error);
                 }
                 row.appendChild(state);
 
                 if (item.state === "ready") {
                     const button = document.createElement("button");
-                    button.textContent = "Review";
+                    button.textContent = t("review");
                     button.onclick = () => review(index);
                     row.appendChild(button);
                 } else if (item.state === "failed" && item.file instanceof File) {
                     const button = document.createElement("button");
-                    button.textContent = "Try again";
+                    button.textContent = t("try_again");
                     button.onclick = () => {
                         item.state = "waiting";
                         showQueue();
@@ -591,9 +594,9 @@
             const message = document.getElementById("approvedMessage");
 
             if (response.ok && editId) {
-                loadForEdit(editId, "Changes saved.");
+                loadForEdit(editId, t("changes_saved"));
             } else if (response.ok) {
-                message.textContent = "Saved as invoice #" + data.id;
+                message.textContent = t("saved_as") + data.id;
                 button.disabled = true;
                 if (current !== null) {
                     queue[current].state = "saved";
@@ -605,7 +608,7 @@
                     }, 1000);
                 }
             } else {
-                message.textContent = typeof data.detail === "string" ? data.detail : "Could not save.";
+                message.textContent = typeof data.detail === "string" ? translateProblem(t(data.detail)) : t("could_not_save");
             }
         }
 
@@ -687,16 +690,16 @@
             const box = document.createElement("div");
             if (problems.length === 0) {
                 box.className = "ok";
-                box.textContent = "No problems found.";
+                box.textContent = t("no_problems");
             } else {
                 box.className = "problems";
                 const title = document.createElement("b");
-                title.textContent = "Please check:";
+                title.textContent = t("please_check");
                 box.appendChild(title);
                 const list = document.createElement("ul");
                 for (const problem of problems) {
                     const li = document.createElement("li");
-                    li.textContent = problem;
+                    li.textContent = translateProblem(problem);
                     list.appendChild(li);
                 }
                 box.appendChild(list);
@@ -704,16 +707,16 @@
             result.appendChild(box);
 
             // Form fields
-            for (const [key, label] of fields) {
+            for (const key of fields) {
                 const lab = document.createElement("label");
-                lab.textContent = label;
+                lab.textContent = t(key);
                 lab.appendChild(makeInput(invoice[key], key));
                 result.appendChild(lab);
             }
 
             // Line items
             const table = document.createElement("table");
-            table.innerHTML = "<tr><th>Description</th><th>Qty</th><th>Unit price</th><th>VAT %</th><th>Net</th></tr>";
+            table.innerHTML = "<tr>" + ["description", "qty", "unit_price", "vat_rate", "net"].map(key => "<th>" + t(key) + "</th>").join("") + "</tr>";
             for (let i = 0; i < invoice.items.length; i++) {
                 const item = invoice.items[i];
                 const row = document.createElement("tr");
@@ -727,13 +730,13 @@
             result.appendChild(table);
             if (dismissedView) {
                 const restore = document.createElement("button");
-                restore.textContent = "Restore to inbox";
+                restore.textContent = t("restore_inbox");
                 restore.style.marginTop = "14px";
                 restore.onclick = () => restoreFile();
                 result.appendChild(restore);
             } else {
                 const button = document.createElement("button");
-                button.textContent = editId ? "Save changes" : "Approve and save";
+                button.textContent = editId ? t("save_changes") : t("approve");
                 button.style.marginTop = "14px";
                 button.style.background = "#16a34a";
                 button.onclick = () => approve(button);
@@ -741,7 +744,7 @@
 
                 if (inboxId !== null) {
                     const dismiss = document.createElement("button");
-                    dismiss.textContent = "Dismiss";
+                    dismiss.textContent = t("dismiss");
                     dismiss.style.marginTop = "14px";
                     dismiss.style.marginLeft = "10px";
                     dismiss.style.background = "#e5e7eb";
@@ -758,7 +761,7 @@
         }
 
         async function dismissFile() {
-            if (!confirm("Dismiss this file?")) {
+            if (!confirm(t("dismiss_question"))) {
                 return;
             }
             const response = await fetch("/inbox/" + inboxId + "/dismiss", {method: "POST"});
@@ -766,7 +769,7 @@
                 window.location = "/";
             } else {
                 const data = await response.json();
-                alert(data.detail);
+                alert(t(data.detail));
             }
         }
 
@@ -776,7 +779,7 @@
                 window.location = "/";
             } else {
                 const data = await response.json();
-                alert(data.detail);
+                alert(t(data.detail));
             }
         }
 
@@ -785,7 +788,7 @@
             const response = await fetch("/invoices/" + id);
             const data = await response.json();
             if (!response.ok) {
-                status.textContent = data.detail;
+                status.textContent = t(data.detail);
                 return;
             }
 
@@ -797,7 +800,7 @@
             currentImage = data.invoice.image;
             document.getElementById("preview").src = data.invoice.image;
             document.getElementById("imagebox").style.display = "block";
-            status.textContent = note || "Editing invoice #" + id;
+            status.textContent = note || t("editing") + id;
             showResult(data.invoice, data.problems);
         }
 
@@ -806,7 +809,7 @@
             const response = await fetch("/inbox/" + id);
             const data = await response.json();
             if (!response.ok) {
-                status.textContent = data.detail;
+                status.textContent = t(data.detail);
                 return;
             }
 
@@ -822,7 +825,7 @@
             document.getElementById("preview").src = data.image;
             document.getElementById("imagebox").style.display = "block";
             document.getElementById("result").innerHTML = "";
-            status.textContent = "Reviewing inbox file";
+            status.textContent = t("reviewing");
             showResult(data.invoice, data.problems);
         }
 
@@ -835,14 +838,14 @@
 
         const editParam = new URLSearchParams(window.location.search).get("edit");
         if (editParam) {
-            hideUpload("Edit invoice", "navList");
+            hideUpload(t("edit_invoice"), "navList");
             loadForEdit(editParam);
         }
 
         const inboxParam = new URLSearchParams(window.location.search).get("inbox");
         if (inboxParam) {
             dismissedView = new URLSearchParams(window.location.search).get("dismissed") === "1";
-            hideUpload(dismissedView ? "Dismissed invoice" : "Review invoice", "navInbox");
+            hideUpload(dismissedView ? t("dismissed_invoice") : t("review_invoice"), "navInbox");
             loadFromInbox(inboxParam);
         }
 
