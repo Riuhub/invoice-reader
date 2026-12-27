@@ -10,7 +10,11 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 Demo in Greek with fake invoices. The AI results were pre-loaded for the recording.
 
-VIDEO_HERE
+
+
+https://github.com/user-attachments/assets/14d3a5d5-82fe-4db7-89d8-232d5283acd9
+
+
 
 ## What it does
 
