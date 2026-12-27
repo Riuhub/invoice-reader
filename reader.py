@@ -87,6 +87,15 @@ def file_to_image(path):
     raise ValueError("Unsupported file type: " + path)
 
 
+def error_message(error, other_message):
+    """Choose the message the user sees when reading fails."""
+    if not os.environ.get("GEMINI_API_KEY"):
+        return "Add your Gemini key in Settings."
+    if "API key" in str(error):
+        return "The Gemini key is not valid. Check it in Settings."
+    return other_message
+
+
 def read_invoice(path):
     image_bytes, mime = file_to_image(path)
 

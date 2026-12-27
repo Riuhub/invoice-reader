@@ -83,6 +83,8 @@ const texts = {
         key_saved: "Το κλειδί αποθηκεύτηκε ✓",
         no_key: "Δεν υπάρχει ακόμα κλειδί.",
         "Please paste your key.": "Επικολλήστε το κλειδί σας.",
+        "Add your Gemini key in Settings.": "Προσθέστε το κλειδί Gemini στις Ρυθμίσεις.",
+        "The Gemini key is not valid. Check it in Settings.": "Το κλειδί Gemini δεν είναι έγκυρο. Ελέγξτε το στις Ρυθμίσεις.",
 
         // messages that come from the server (the English text is the key)
         "The AI service is busy or the file could not be read.": "Η υπηρεσία AI είναι απασχολημένη ή το αρχείο δεν διαβάζεται.",

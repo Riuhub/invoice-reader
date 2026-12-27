@@ -3,7 +3,7 @@ import json
 import time
 import uuid
 import shutil
-from reader import read_invoice, file_to_image
+from reader import read_invoice, file_to_image, error_message
 from checks import check_invoice
 from database import next_waiting, finish_inbox, fail_inbox, reset_reading
 
@@ -19,7 +19,7 @@ def process(row):
         invoice = read_invoice(path)
     except Exception as error:
         print("Inbox: reading failed for", name, ":", error)
-        fail_inbox(row["id"], "The AI service is busy or the file could not be read.")
+        fail_inbox(row["id"], error_message(error, "The AI service is busy or the file could not be read."))
         return
 
     image_path = path

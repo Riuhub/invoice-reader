@@ -2,7 +2,7 @@ import os
 import uuid
 from fastapi import FastAPI, UploadFile, HTTPException
 from fastapi.responses import FileResponse, Response
-from reader import read_invoice, file_to_image, Item
+from reader import read_invoice, file_to_image, error_message, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
@@ -15,6 +15,7 @@ from worker import work_inbox
 import json
 import shutil
 from backup import backup_database
+from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 KEY_FILE = os.path.join(os.path.expanduser("~"), "gemini_key.txt")
 
@@ -24,6 +25,7 @@ def load_key():
             os.environ["GEMINI_API_KEY"] = f.read().strip()
 
 app = FastAPI()
+app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost"])
 load_key()
 backup_database()
 create_tables()
@@ -86,7 +88,8 @@ def read(file: UploadFile):
         invoice = read_invoice(path)
     except Exception as error:
         print("Reading failed:", error)
-        raise HTTPException(status_code = 503, detail = "The AI service is busy. Please try again.")
+        message = error_message(error, "The AI service is busy. Please try again.")
+        raise HTTPException(status_code=503, detail=message)
 
     image_path = path
     if extension == ".pdf":
