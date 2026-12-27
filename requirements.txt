@@ -6,3 +6,4 @@ pydantic==2.14.4
 pymupdf==2.2
 openpyxl==3.1.5
 pytest==9.2.0
+pywebview==6.2.1

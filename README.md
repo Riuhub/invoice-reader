@@ -1,6 +1,6 @@
 # Invoice Reader
 
-A small web app where AI reads Greek invoices (τιμολόγια) and fills in a form. The numbers are then checked by normal code, and you can approve, save, edit and export the invoices. It runs on your own PC.
+A small desktop app where AI reads Greek invoices (τιμολόγια) and fills in a form. The numbers are then checked by normal code, and you can approve, save, edit and export the invoices. It runs on your own PC, in its own window.
 
 ![Screenshot](docs/screenshot.png)
 
@@ -10,11 +10,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 Demo in Greek with fake invoices. The AI results were pre-loaded for the recording.
 
-
-
 https://github.com/user-attachments/assets/14d3a5d5-82fe-4db7-89d8-232d5283acd9
-
-
 
 ## What it does
 
@@ -38,6 +34,7 @@ https://github.com/user-attachments/assets/14d3a5d5-82fe-4db7-89d8-232d5283acd9
 - **Export** saved invoices to Excel (sheets "Invoices" and "Items"): all of them, or only the ones the search and date filter show
 - **Settings:** paste your Gemini API key in the app, with no files to edit
 - **Two languages:** the interface is in Greek by default, with a button to switch to English. Invoice data stays as written on the invoice
+- **Desktop window:** the app opens in its own window instead of a browser tab
 - **Backup:** on every start the database is copied to `backups/` and the last 10 copies are kept (invoice images are not included). To restore, stop the app and copy a backup over `invoices.db`
 
 ## Pages
@@ -51,7 +48,7 @@ https://github.com/user-attachments/assets/14d3a5d5-82fe-4db7-89d8-232d5283acd9
 
 ## Tech
 
-Python, FastAPI, Gemini API (google-genai), Pydantic structured output, PyMuPDF, SQLite, openpyxl, pytest, plain HTML, CSS and JavaScript.
+Python, FastAPI, pywebview, Gemini API (google-genai), Pydantic structured output, PyMuPDF, SQLite, openpyxl, pytest, plain HTML, CSS and JavaScript.
 
 ## How to run (Windows cmd)
 
@@ -63,9 +60,9 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-After this first setup, double-click `start.bat`. It starts the server and opens the app in your browser. Then open **Settings** (Ρυθμίσεις), paste your Gemini API key and save. You only do this once.
+After this first setup, double-click `start.bat`. It starts the server and opens the app in its own window. Then open **Settings** (Ρυθμίσεις), paste your Gemini API key and save. You only do this once.
 
-To stop the app, close the browser tab and then the black window (or press Ctrl+C and answer `Y`).
+To stop the app, close its window.
 
 ## Your API key
 
@@ -94,8 +91,10 @@ There are 23 tests: the checks, an empty AI answer, multi-page PDFs, duplicates 
 - A wrong API key is not detected when you save it; reading invoices just fails
 - The AI can make mistakes (for example adding VAT lines wrongly). The checks catch most of them, and a person always approves each invoice
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
-- The list of files waiting for review on the Upload page is only kept in the browser tab; invoices are safe once approved and saved
+- The list of files waiting for review on the Upload page is only kept while the app window is open; invoices are safe once approved and saved
 - The inbox watcher only runs while the app is running
+- The app uses port 8000, so only one copy can run at a time
+- A black console window stays open behind the app
 - The Excel column titles are in English
 - Tested with fake invoices only
 - No login and no multiple users; it is a local app for one PC
