@@ -277,4 +277,14 @@ def restore_inbox(inbox_id):
     conn.close()
 
 
+def used_images():
+    """The images of saved invoices and of inbox files that are not finished."""
+    conn = connect()
+    rows = conn.execute(
+        "SELECT image FROM invoices UNION SELECT image FROM inbox WHERE status != 'done'"
+    ).fetchall()
+    conn.close()
+    return [row["image"] for row in rows if row["image"]]
+
+
 

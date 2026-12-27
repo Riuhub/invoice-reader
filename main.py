@@ -6,7 +6,7 @@ from reader import read_invoice, file_to_image, error_message, Item
 from checks import check_invoice
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel
-from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice, list_inbox, get_inbox, mark_inbox_done, mark_inbox_dismissed, restore_inbox
+from database import create_tables, save_invoice, list_invoices, find_duplicate, list_items, delete_invoice, get_invoice, update_invoice, list_inbox, get_inbox, mark_inbox_done, mark_inbox_dismissed, restore_inbox, used_images
 import io
 from openpyxl import Workbook
 import threading
@@ -14,7 +14,7 @@ from watcher import watch_inbox
 from worker import work_inbox
 import json
 import shutil
-from backup import backup_database
+from backup import backup_database, backup_images, clean_uploads
 from fastapi.middleware.trustedhost import TrustedHostMiddleware
 
 KEY_FILE = os.path.join(os.path.expanduser("~"), "gemini_key.txt")
@@ -29,6 +29,8 @@ app.add_middleware(TrustedHostMiddleware, allowed_hosts=["127.0.0.1", "localhost
 load_key()
 backup_database()
 create_tables()
+backup_images()
+clean_uploads(used_images())
 os.makedirs("inbox/done", exist_ok=True)
 threading.Thread(target=watch_inbox, daemon=True).start()
 threading.Thread(target=work_inbox, daemon=True).start()

@@ -32,10 +32,11 @@ https://github.com/user-attachments/assets/14d3a5d5-82fe-4db7-89d8-232d5283acd9
 - **Search:** find dismissed files by file name, and filter saved invoices by number, issuer or customer and by date range
 - **Edit and delete** saved invoices (the checks run again after every edit)
 - **Export** saved invoices to Excel (sheets "Invoices" and "Items"): all of them, or only the ones the search and date filter show
-- **Settings:** paste your Gemini API key in the app, with no files to edit
+- **Settings:** paste your Gemini API key in the app, with no files to edit. A missing or invalid key is explained when an invoice cannot be read
 - **Two languages:** the interface is in Greek by default, with a button to switch to English. Invoice data stays as written on the invoice
 - **Desktop window:** the app opens in its own window instead of a browser tab
-- **Backup:** on every start the database is copied to `backups/` and the last 10 copies are kept (invoice images are not included). To restore, stop the app and copy a backup over `invoices.db`
+- **Backup:** on every start the database is copied to `backups/` (the last 10 copies are kept) and new invoice images are copied to `backups/uploads/`. To restore, stop the app, copy a database backup over `invoices.db` and copy the images back into `uploads/`
+- **Clean-up:** on every start, images that no invoice or inbox file uses, and are older than one day, are removed from `uploads/`
 
 ## Pages
 
@@ -66,7 +67,7 @@ To stop the app, close its window.
 
 ## Your API key
 
-The key is saved as plain text in `gemini_key.txt` in your user folder (for example `C:\Users\User`), outside the project, so it is not committed. The app never shows it again, and saving a new key replaces the old one. The app only listens on your own computer (`127.0.0.1`).
+The key is saved as plain text in `gemini_key.txt` in your user folder (for example `C:\Users\User`), outside the project, so it is not committed. The app never shows it again, and saving a new key replaces the old one. The app only listens on your own computer (`127.0.0.1`) and refuses requests meant for any other address.
 
 ## Inbox folder
 
@@ -82,17 +83,18 @@ While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG tha
 pytest
 ```
 
-There are 23 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice, the filtered Excel export, saving the API key and the database backup.
+There are 24 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice, the filtered Excel export, saving the API key, the database backup and the image clean-up.
 
 ## Limitations
 
 - Reads up to 5 pages of a PDF
 - The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times. Files that still fail can be retried from the Inbox
-- A wrong API key is not detected when you save it; reading invoices just fails
+- The API key is not checked when you save it, only when an invoice is read
 - The AI can make mistakes (for example adding VAT lines wrongly). The checks catch most of them, and a person always approves each invoice
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
 - The list of files waiting for review on the Upload page is only kept while the app window is open; invoices are safe once approved and saved
 - The inbox watcher only runs while the app is running
+- Image backups are never removed, so `backups/uploads/` grows over time
 - The app uses port 8000, so only one copy can run at a time
 - A black console window stays open behind the app
 - The Excel column titles are in English
