@@ -4,6 +4,7 @@ import database
 from test_checks import make_invoice
 import io
 from openpyxl import load_workbook
+import os
 
 
 def test_edit_saved_invoice(monkeypatch, tmp_path):
@@ -38,3 +39,17 @@ def test_export_only_chosen_invoices(monkeypatch, tmp_path):
     assert rows[1][0] == second_id
     item_rows = list(workbook["Items"].values)
     assert len(item_rows) == 1 + len(make_invoice().items)
+
+
+def test_save_key(monkeypatch, tmp_path):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(threading.Thread, "start", lambda self: None)
+    monkeypatch.setenv("GEMINI_API_KEY", "")
+    sys.modules.pop("main", None)
+    import main
+    monkeypatch.setattr(main, "KEY_FILE", str(tmp_path / "key.txt"))
+
+    main.save_key(main.Key(key="  fake-key  "))
+
+    assert (tmp_path / "key.txt").read_text() == "fake-key"
+    assert main.has_key() == {"saved": True}

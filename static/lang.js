@@ -77,6 +77,12 @@ const texts = {
         no_dismissed: "Δεν βρέθηκαν απορριφθέντα αρχεία.",
         search_file: "Αναζήτηση αρχείου...",
         dismiss_question: "Απόρριψη του αρχείου;",
+        settings: "Ρυθμίσεις",
+        insert_key: "Εισάγετε το κλειδί Gemini",
+        save: "Αποθήκευση",
+        key_saved: "Το κλειδί αποθηκεύτηκε ✓",
+        no_key: "Δεν υπάρχει ακόμα κλειδί.",
+        "Please paste your key.": "Επικολλήστε το κλειδί σας.",
 
         // messages that come from the server (the English text is the key)
         "The AI service is busy or the file could not be read.": "Η υπηρεσία AI είναι απασχολημένη ή το αρχείο δεν διαβάζεται.",
@@ -170,7 +176,12 @@ const texts = {
         inbox_empty: "The inbox is empty.",
         no_dismissed: "No dismissed files found.",
         search_file: "Search file name...",
-        dismiss_question: "Dismiss this file?"
+        dismiss_question: "Dismiss this file?",
+        settings: "Settings",
+        insert_key: "Insert your Gemini key",
+        save: "Save",
+        key_saved: "Key saved ✓",
+        no_key: "No key yet."
     }
 };
 

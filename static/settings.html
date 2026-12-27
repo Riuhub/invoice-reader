@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html>
+
+<head>
+    <meta charset="utf-8">
+    <title data-t="app_name">Invoice Reader</title>
+    <style>
+        body {
+            font-family: system-ui, "Segoe UI", Arial, sans-serif;
+            margin: 0;
+            background: #f3f5f9;
+            color: #1f2937;
+            font-size: 15px;
+        }
+
+        .nav {
+            background: #1e3a5f;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            padding: 0 24px;
+            height: 56px;
+        }
+
+        .logo {
+            color: white;
+            font-weight: bold;
+            font-size: 18px;
+            margin-right: 24px;
+        }
+
+        .nav a {
+            color: #cbd8ea;
+            text-decoration: none;
+            padding: 8px 14px;
+            border-radius: 6px;
+        }
+
+        .nav a:hover,
+        .nav a.active {
+            background: #2c4f7c;
+            color: white;
+        }
+
+        .lang {
+            margin-left: auto;
+            background: none;
+            color: white;
+            border: 1px solid #cbd8ea;
+            border-radius: 6px;
+            padding: 5px 12px;
+            font-size: 13px;
+            cursor: pointer;
+        }
+
+        .page {
+            max-width: 600px;
+            margin: 24px auto;
+            padding: 0 24px;
+        }
+
+        h1 {
+            font-size: 22px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid #e1e6ee;
+            border-radius: 10px;
+            padding: 16px;
+        }
+
+        input {
+            width: 70%;
+            padding: 8px 10px;
+            border: 1px solid #cfd6e2;
+            border-radius: 6px;
+        }
+
+        .card button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            border-radius: 6px;
+            padding: 9px 16px;
+            cursor: pointer;
+        }
+    </style>
+</head>
+
+<body>
+    <div class="nav">
+        <span class="logo" data-t="app_name"></span>
+        <a href="/" data-t="inbox"></a>
+        <a href="/list" data-t="saved"></a>
+        <a href="/upload" data-t="upload"></a>
+        <a href="/settings" class="active" data-t="settings"></a>
+        <button id="langButton" class="lang" onclick="toggleLang()"></button>
+    </div>
+
+    <div class="page">
+        <h1 data-t="settings"></h1>
+        <div class="card">
+            <input type="password" id="key" data-placeholder="insert_key" autocomplete="off">
+            <button onclick="saveKey()" data-t="save"></button>
+            <p id="status"></p>
+        </div>
+    </div>
+
+    <script src="/lang.js"></script>
+    <script>
+        const status = document.getElementById("status");
+
+        async function showKeyState() {
+            const response = await fetch("/key");
+            const data = await response.json();
+            status.textContent = t(data.saved ? "key_saved" : "no_key");
+        }
+
+        async function saveKey() {
+            const input = document.getElementById("key");
+            const response = await fetch("/key", {
+                method: "POST",
+                headers: {"Content-Type": "application/json"},
+                body: JSON.stringify({key: input.value})
+            });
+            if (response.ok) {
+                input.value = "";
+                showKeyState();
+            } else {
+                const data = await response.json();
+                status.textContent = t(data.detail);
+            }
+        }
+
+        showKeyState();
+    </script>
+</body>
+
+</html>

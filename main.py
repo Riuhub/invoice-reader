@@ -16,7 +16,15 @@ import json
 import shutil
 from backup import backup_database
 
+KEY_FILE = os.path.join(os.path.expanduser("~"), "gemini_key.txt")
+
+def load_key():
+    if os.path.exists(KEY_FILE):
+        with open(KEY_FILE, encoding="utf-8-sig") as f:
+            os.environ["GEMINI_API_KEY"] = f.read().strip()
+
 app = FastAPI()
+load_key()
 backup_database()
 create_tables()
 os.makedirs("inbox/done", exist_ok=True)
@@ -41,6 +49,28 @@ def upload_page():
 @app.get("/list")
 def list_page():
     return FileResponse("static/list.html")
+
+
+class Key(BaseModel):
+    key: str
+
+@app.get("/settings")
+def settings_page():
+    return FileResponse("static/settings.html")
+
+@app.get("/key")
+def has_key():
+    return {"saved": bool(os.environ.get("GEMINI_API_KEY"))}  # never send the key back
+
+@app.post("/key")
+def save_key(data: Key):
+    key = data.key.strip()
+    if key == "":
+        raise HTTPException(status_code=400, detail="Please paste your key.")
+    with open(KEY_FILE, "w", encoding="utf-8") as f:
+        f.write(key)
+    load_key()
+    return {"saved": True}
 
 @app.post("/read")
 def read(file: UploadFile):

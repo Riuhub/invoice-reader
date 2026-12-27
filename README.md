@@ -6,12 +6,18 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 
 **Use only fake invoices.** The free Gemini tier may use the data it receives.
 
+## Demo
+
+Demo in Greek with fake invoices. The AI results were pre-loaded for the recording.
+
+VIDEO_HERE
+
 ## What it does
 
 - **Inbox:** files copied into the `inbox/` folder (for example by a scanner) are found and read automatically in the background, one at a time. They wait on the Inbox page, which is the home page, until you review them
 - **Manual upload:** upload one or several PDF, PNG or JPG invoices from the Upload page. They are read one after another, and a list shows the status of each file
 - **Review:** the AI fills an editable form next to the invoice image. You correct it and approve it. Approved inbox files move to `inbox/done`
-- **Dismiss, Restore and Retry:** unwanted inbox files can be dismissed (they move to `inbox/dismissed` and can be reviewed and restored later). Files that failed because the AI service was busy can be retried with one click
+- **Dismiss, Restore and Retry:** unwanted inbox files can be dismissed (they move to `inbox/dismissed` and can be reviewed and restored later). Failed files can be retried with one click
 - **Checks with normal code (not AI):**
   - ΑΦΜ checksum for issuer and customer
   - the date exists (for example 31/02 is refused)
@@ -26,6 +32,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 - **Search:** find dismissed files by file name, and filter saved invoices by number, issuer or customer and by date range
 - **Edit and delete** saved invoices (the checks run again after every edit)
 - **Export** saved invoices to Excel (sheets "Invoices" and "Items"): all of them, or only the ones the search and date filter show
+- **Settings:** paste your Gemini API key in the app, with no files to edit
 - **Two languages:** the interface is in Greek by default, with a button to switch to English. Invoice data stays as written on the invoice
 - **Backup:** on every start the database is copied to `backups/` and the last 10 copies are kept (invoice images are not included). To restore, stop the app and copy a backup over `invoices.db`
 
@@ -36,6 +43,7 @@ A small web app where AI reads Greek invoices (τιμολόγια) and fills in 
 | Inbox | `/` | Tabs for waiting files (review, retry, dismiss) and dismissed files (search, restore) |
 | Saved invoices | `/list` | List, search, filter by date, edit, delete, Excel export of the filtered invoices |
 | Upload | `/upload` | Manual upload of files |
+| Settings | `/settings` | Save the Gemini API key |
 
 ## Tech
 
@@ -49,23 +57,15 @@ cd invoice-reader
 python -m venv .venv
 .venv\Scripts\activate
 pip install -r requirements.txt
-set GEMINI_API_KEY=your_key_here
-set GEMINI_MODEL=gemini-3.5-flash-lite
-uvicorn main:app
 ```
 
-Then open http://localhost:8000
+After this first setup, double-click `start.bat`. It starts the server and opens the app in your browser. Then open **Settings** (Ρυθμίσεις), paste your Gemini API key and save. You only do this once.
 
-The API key is only read from the environment variable. Never put it in the code.
-`GEMINI_MODEL` is optional; the default is `gemini-3.5-flash-lite`.
+To stop the app, close the browser tab and then the black window (or press Ctrl+C and answer `Y`).
 
-## Run it on a PC (double-click)
+## Your API key
 
-1. Create a text file `gemini_key.txt` in your user folder (for example `C:\Users\User`) with only your Gemini API key on one line. Keep it outside the project so it can never be committed.
-2. Double-click `start.bat` in the project folder. It loads the key, starts the server and opens the app in your browser.
-3. To stop the app, close the browser tab and then the black window (or press Ctrl+C and answer `Y`).
-
-The app only listens on your own computer (`127.0.0.1`), nothing runs after you close the window, and the key exists only inside that window while the app is running.
+The key is saved as plain text in `gemini_key.txt` in your user folder (for example `C:\Users\User`), outside the project, so it is not committed. The app never shows it again, and saving a new key replaces the old one. The app only listens on your own computer (`127.0.0.1`).
 
 ## Inbox folder
 
@@ -81,12 +81,13 @@ While the app is running, it watches the `inbox` folder. Any PDF, PNG or JPG tha
 pytest
 ```
 
-There are 22 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice, the filtered Excel export and the database backup.
+There are 23 tests: the checks, an empty AI answer, multi-page PDFs, duplicates without ΑΦΜ, editing a saved invoice, the filtered Excel export, saving the API key and the database backup.
 
 ## Limitations
 
 - Reads up to 5 pages of a PDF
 - The AI service is sometimes overloaded (503), so the app uses a 20 second time limit and retries up to 4 times. Files that still fail can be retried from the Inbox
+- A wrong API key is not detected when you save it; reading invoices just fails
 - The AI can make mistakes (for example adding VAT lines wrongly). The checks catch most of them, and a person always approves each invoice
 - Highlights for values that are not printed on the invoice (like a VAT total that is the sum of several lines) are a best guess
 - The list of files waiting for review on the Upload page is only kept in the browser tab; invoices are safe once approved and saved
